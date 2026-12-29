@@ -25,6 +25,7 @@
 
   let { data }: Props = $props();
 
+  let bn = $state(false);
   let email = $state('');
   let password = $state('');
   let oauthError = $state('');
@@ -94,6 +95,7 @@
   };
 
   onMount(async () => {
+    bn = localStorage.getItem('orbit-language') === 'bn';
     if (!publicConfig.oauth.enabled) {
       oauthLoading = false;
       return;
@@ -147,7 +149,7 @@
   </div>
 {/snippet}
 
-<AuthPageLayout title={data.meta.title}>
+<AuthPageLayout withBackdrop={false} title={bn ? 'লগইন' : data.meta.title}>
   <Stack gap={4}>
     {#if publicConfig.server.loginPageMessage}
       <Alert color="primary" class="mb-6">
@@ -162,15 +164,17 @@
           <Alert color="danger" title={errorMessage} closable />
         {/if}
 
-        <Field label={$t('email')} required="indicator">
+        <Field label={bn ? 'ইমেইল' : $t('email')} required="indicator">
           <Input id="email" name="email" type="email" autocomplete="email" bind:value={email} />
         </Field>
 
-        <Field label={$t('password')} required="indicator">
+        <Field label={bn ? 'পাসওয়ার্ড' : $t('password')} required="indicator">
           <PasswordInput id="password" bind:value={password} autocomplete="current-password" />
         </Field>
 
-        <Button type="submit" size="large" shape="round" fullWidth {loading} class="mt-6">{$t('to_login')}</Button>
+        <Button type="submit" size="large" shape="round" fullWidth {loading} class="mt-6">
+          {bn ? 'লগইন' : $t('to_login')}
+        </Button>
       </form>
     {/if}
 
@@ -218,7 +222,10 @@
     {#if !publicConfig.passwordLogin.enabled && !passkeyEnabled && !publicConfig.oauth.enabled}
       <Alert color="warning" title={$t('login_has_been_disabled')} />
     {/if}
-    <a href="/register">Create an account</a>
-    <a href="/forgot-password">Forgot password?</a>
+    <div class="flex flex-wrap justify-between gap-3 text-sm font-semibold">
+      <a href="/register">{bn ? 'অ্যাকাউন্ট খুলুন' : 'Create an account'}</a>
+      <a href="/forgot-password">{bn ? 'পাসওয়ার্ড ভুলে গেছেন?' : 'Forgot password?'}</a>
+    </div>
+    <div class="text-center"><a class="underline" href="/">Orbit Photos</a></div>
   </Stack>
 </AuthPageLayout>

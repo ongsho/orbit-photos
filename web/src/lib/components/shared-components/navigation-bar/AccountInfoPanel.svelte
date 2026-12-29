@@ -7,7 +7,7 @@
   import { getAboutInfoQuery } from '#lib/queries/server-info.query.ts';
   import { Route } from '#lib/route.ts';
   import { Button, Icon, IconButton, modalManager } from '@immich/ui';
-  import { mdiCog, mdiLogout, mdiPencil, mdiWrench } from '@mdi/js';
+  import { mdiCloudOutline, mdiCog, mdiLogout, mdiPencil, mdiWrench } from '@mdi/js';
   import { t } from 'svelte-i18n';
   import { fade } from 'svelte/transition';
   import { page } from '$app/state';
@@ -57,6 +57,14 @@
     </div>
 
     <div class="flex flex-col gap-1">
+      <Button href={Route.orbitAccount()} onclick={onClose} leadingIcon={mdiCloudOutline} size="small" shape="round">
+        {localStorage.getItem('orbit-language') === 'bn' ? 'অ্যাকাউন্ট ও স্টোরেজ' : 'Account & storage'}
+      </Button>
+      {#if authManager.user.isAdmin}
+        <a class="text-center text-sm font-semibold py-2" href={Route.orbitAdmin()} onclick={onClose}>
+          {localStorage.getItem('orbit-language') === 'bn' ? 'সাবস্ক্রিপশন পরিচালনা' : 'Manage subscriptions'}
+        </a>
+      {/if}
       <Button
         href={Route.userSettings()}
         onclick={onClose}

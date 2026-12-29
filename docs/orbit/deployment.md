@@ -33,3 +33,11 @@ The public route runs through Cloudflare and the server1 Nginx virtual host. Cer
 Server1 verifies the server2 Docker proxy over TLS using the storage hostname and a pinned origin certificate. Before 2029-12-28, add the replacement public certificate to the proxy trust bundle alongside the current one, reload server1, rotate the server2 origin certificate and key, then verify HTTPS before retiring the old trust entry. Keep the origin private key on server2. Public certificate renewal does not rotate the origin certificate.
 
 Check the redirect with `curl -I http://storage.devxbd.com/`. Verify `curl -fsS https://storage.devxbd.com/api/server/ping` returns pong and confirm the public URL in `/api/orbit/plans`. Open the home page and sign-in form in a clean browser session.
+
+### Web account checks
+
+Open /login in a private window. Confirm that /account/storage and /admin/orbit require authentication. Check /register and /forgot-password against the actual email status in /api/server/features. Before enabling sign-ups, test delivery, link expiry and password recovery with a dedicated staging mailbox.
+
+Use a Free test account and a Standard test account to check /account/storage. The limit should read 0 GB and 20 GB respectively with the original plan seeds. Compare used, reserved and available bytes to /api/orbit/entitlements for each account. Verify /account/devices with a separate disposable session and check /account/billing with a test receipt.
+
+In /admin/orbit enter monthly prices in major currency units and capacities in decimal GB. Confirm the selected term and total before recording a verified settlement. Never record a test payment in production. Keep provider checkout disabled until merchant credentials and verification have passed sandbox tests.

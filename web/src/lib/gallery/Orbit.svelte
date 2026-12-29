@@ -1,21 +1,20 @@
 <script lang="ts">
   import { authManager } from '#lib/managers/auth-manager.svelte.ts';
   import { Button } from '@immich/ui';
-  import { onMount } from 'svelte';
+  import { onMount, type Snippet } from 'svelte';
   import { page } from '$app/state';
+  import OrbitAccount from './OrbitAccount.svelte';
   import OrbitHero from './OrbitHero.svelte';
+  import { money as price, type Plan, type Rights } from './orbit-plan.ts';
 
-  type Plan = { code: string; name: string; months: number; capacity: number; amount: number; currency: string };
+  let { children }: { children?: Snippet } = $props();
+  let emailEnabled = $state<boolean>(),
+    issue = $state('');
   type Catalog = {
     gateways: { provider: string; mode: string }[];
-    config: { name: string; source: string; support: string; apk: string; company: string };
+    config: { name: string; source: string; support: string; apk: string; company: string; timezone: string };
     registrationOpen: boolean;
     plans: Plan[];
-  };
-  type Rights = {
-    plan: { name: string };
-    subscription: { status: string; expiresAt: string | null };
-    storage: { usedBytes: number; limitBytes: number; reservedBytes: number };
   };
   let catalog = $state<Catalog>(),
     rights = $state<Rights>(),
@@ -41,7 +40,7 @@
   }
   let bn = $state(false),
     months = $state(1),
-    token = '';
+    token = $state('');
   const route = $derived(page.url.pathname);
   const home = $derived(route === '/');
   const account = $derived(route.startsWith('/account'));
@@ -49,10 +48,6 @@
   const t = (en: string, bd: string) => (bn ? bd : en);
   const gb = (bytes: number) =>
     new Intl.NumberFormat(bn ? 'bn-BD' : 'en', { maximumFractionDigits: 3 }).format(bytes / 1e9) + ' GB';
-  const price = (p: Plan) => {
-    const v = String(p.amount).padStart(3, '0');
-    return p.currency + ' ' + v.slice(0, -2) + (v.endsWith('00') ? '' : '.' + v.slice(-2));
-  };
   async function api(path: string, body?: object) {
     const response = await fetch('/api/orbit/' + path, {
       method: body ? 'POST' : 'GET',
@@ -60,7 +55,7 @@
       body: body ? JSON.stringify(body) : undefined,
       cache: 'no-store',
     });
-    if (!response.ok) throw new Error('Request failed');
+    if (!response.ok) throw new Error(String(response.status));
     return response.json();
   }
   onMount(() => {
@@ -72,7 +67,17 @@
     void api('plans')
       .then((data) => (catalog = data))
       .catch(() => (error = true));
-    if (account)
+    if (route === '/register' || route === '/forgot-password' || home) {
+      void fetch('/api/server/features', { cache: 'no-store' })
+        .then(async (r) => {
+          if (!r.ok) throw new Error();
+          emailEnabled = (await r.json()).email === true;
+        })
+        .catch(() => {
+          if (!home) error = true;
+        });
+    }
+    if (account && route !== '/account/devices' && route !== '/account/billing')
       void api('entitlements')
         .then((data) => (rights = data))
         .catch(() => (error = true));
@@ -80,6 +85,16 @@
   async function submit(event: SubmitEvent) {
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(event.currentTarget as HTMLFormElement));
+    if (busy) return;
+    issue = '';
+    if (verify && fields.password !== fields.confirm) {
+      issue = 'match';
+      return;
+    }
+    if (verify && new TextEncoder().encode(String(fields.password)).length > 72) {
+      issue = 'length';
+      return;
+    }
     busy = true;
     error = false;
     try {
@@ -92,15 +107,15 @@
             : { ...fields, purpose: 'reset' },
       );
       sent = true;
-    } catch {
-      error = true;
+    } catch (e) {
+      issue = e instanceof Error && e.message === '429' ? 'rate' : verify ? 'token' : 'fail';
     } finally {
       busy = false;
     }
   }
 </script>
 
-<div class="orbit" class:landing={home} lang={bn ? 'bn' : 'en'}>
+<div class="orbit" class:landing={home} class:inside={!home} class:dashboard={account} lang={bn ? 'bn' : 'en'}>
   <header>
     <a class="brand" href="/">
       <img src="/orbit.svg" alt="" width="32" height="32" />{catalog?.config.name ?? 'Orbit Photos'}
@@ -135,8 +150,13 @@
           'অনুরোধ ব্যর্থ হয়েছে। সংযোগ পরীক্ষা করুন অথবা লগইন করে আবার চেষ্টা করুন।',
         )}
       </p>{/if}
+    {#if account}<OrbitAccount {route} {rights} {bn} zone={catalog?.config.timezone ?? 'Asia/Dhaka'} {children} />{/if}
     {#if home}
-      <OrbitHero {bn} signedIn={authManager.authenticated} canRegister={!!catalog?.registrationOpen} />
+      <OrbitHero
+        {bn}
+        signedIn={authManager.authenticated}
+        canRegister={!!catalog?.registrationOpen && emailEnabled === true}
+      />
     {/if}
     {#if home || route === '/pricing' || route === '/account/subscription'}
       <section id="plans">
@@ -151,17 +171,31 @@
         </label>
         <div class="plans">
           {#each catalog?.plans.filter((p) => p.months === months) ?? [] as p (p.code)}
-            <article>
+            <article class:current={rights?.plan.code === p.code}>
               <strong>{p.name}</strong>
+              {#if rights?.plan.code === p.code}<small>{t('Current plan', 'বর্তমান প্ল্যান')}</small>{/if}
               <h3>{gb(p.capacity)}</h3>
               <p>{price(p)}</p>
-              {p.capacity ? t('Cloud backup', 'ক্লাউড ব্যাকআপ') : t('On device only', 'শুধু ডিভাইসে')}
+              {p.upload ? t('Cloud backup', 'ক্লাউড ব্যাকআপ') : t('On device only', 'শুধু ডিভাইসে')}
+              {#if p.upload && catalog?.gateways.length}
+                {#if route === '/account/subscription'}
+                  <button
+                    type="button"
+                    onclick={() => {
+                      code = p.code;
+                      document.getElementById('checkout')?.scrollIntoView();
+                    }}
+                  >
+                    {rights?.plan.code === p.code ? t('Renew', 'নবায়ন') : t('Select', 'বেছে নিন')}
+                  </button>
+                {:else}<a href="/account/subscription">{t('Manage plan', 'প্ল্যান দেখুন')}</a>{/if}
+              {/if}
             </article>
           {/each}
         </div>
         {#if catalog?.gateways.length}
           {#if route === '/account/subscription'}
-            <form onsubmit={checkout}>
+            <form id="checkout" onsubmit={checkout}>
               <label>
                 {t('Plan', 'প্ল্যান')}
                 <select required bind:value={code}>
@@ -203,6 +237,9 @@
                   'প্ল্যান পরিবর্তন করলে আগের মেয়াদ বাতিল হবে। একই প্ল্যান নবায়নে মেয়াদ বাড়বে।',
                 )}
               </p>
+              {#each catalog.plans.filter((p) => p.code === code && p.months === months) as selected (selected.code)}
+                <strong>{t('Total', 'মোট')} · {price(selected)}</strong>
+              {/each}
               <Button type="submit" disabled={busy}>{t('Continue to payment', 'পেমেন্ট করুন')}</Button>
             </form>
           {:else}<a href="/account/subscription">{t('Choose a plan', 'প্ল্যান বেছে নিন')}</a>{/if}
@@ -236,12 +273,12 @@
       <section id="android">
         <h2>{t('Get the Android app', 'অ্যান্ড্রয়েড অ্যাপ নিন')}</h2>
         {#if catalog?.config.apk}<a href={catalog.config.apk}>{t('Download APK', 'এপিকে ডাউনলোড')}</a>{:else}{t(
-            'No signed release is available yet.',
-            'স্বাক্ষরিত সংস্করণ এখনো প্রকাশিত হয়নি।',
+            'The Android app is in private testing. Public downloads are not available yet.',
+            'অ্যান্ড্রয়েড অ্যাপটি পরীক্ষাধীন। সবার জন্য ডাউনলোড এখনও চালু হয়নি।',
           )}{/if}
       </section>
     {:else if verify || route === '/register' || route === '/forgot-password'}
-      <section>
+      <section class="access">
         <h1>
           {verify
             ? t('Set your password', 'পাসওয়ার্ড নির্ধারণ করুন')
@@ -249,6 +286,20 @@
               ? t('Create your account', 'অ্যাকাউন্ট খুলুন')
               : t('Recover your account', 'অ্যাকাউন্ট পুনরুদ্ধার করুন')}
         </h1>
+        {#if issue}<p role="alert">
+            {issue === 'match'
+              ? t('Passwords do not match.', 'পাসওয়ার্ড দুটি মিলছে না।')
+              : issue === 'length'
+                ? t('Use a password of at most 72 bytes.', 'পাসওয়ার্ড সর্বোচ্চ ৭২ বাইটের হতে হবে।')
+                : issue === 'rate'
+                  ? t('Too many requests. Try again later.', 'অনেকবার চেষ্টা হয়েছে। পরে আবার চেষ্টা করুন।')
+                  : issue === 'token'
+                    ? t(
+                        'This link may have expired or been used. Request a new link.',
+                        'লিংকটি ব্যবহৃত বা মেয়াদোত্তীর্ণ হতে পারে। নতুন লিংক নিন।',
+                      )
+                    : t('Unable to send an email. Please try again later.', 'ইমেইল পাঠানো যায়নি। পরে আবার চেষ্টা করুন।')}
+          </p>{/if}
         {#if sent}<p role="status">
             {verify
               ? t('Password saved. You can sign in now.', 'পাসওয়ার্ড সংরক্ষিত হয়েছে। এখন লগইন করুন।')
@@ -260,7 +311,27 @@
           {#if !verify}<button type="button" onclick={() => (sent = false)}>
               {t('Request another email', 'আবার ইমেইল পাঠান')}
             </button>{/if}
-        {:else if catalog?.registrationOpen}
+        {:else if verify && !/^[a-f0-9]{64}$/.test(token)}
+          <p>{t('Open the complete link from your email.', 'ইমেইলে পাওয়া সম্পূর্ণ লিংকটি খুলুন।')}</p>
+        {:else if catalog?.registrationOpen && !verify && emailEnabled === false}
+          <p role="status">
+            {route === '/register'
+              ? t(
+                  'Registration is paused while email verification is unavailable.',
+                  'ইমেইল যাচাই বন্ধ থাকায় আপাতত নতুন অ্যাকাউন্ট খোলা যাচ্ছে না।',
+                )
+              : t('Password reset emails are temporarily unavailable.', 'পাসওয়ার্ড রিসেট ইমেইল আপাতত বন্ধ আছে।')}
+          </p>
+          <a href="/contact">{t('Contact support', 'সহায়তা নিন')}</a>
+        {:else if catalog?.registrationOpen && (verify || emailEnabled)}
+          {#if !verify}<p>
+              {route === '/register'
+                ? t(
+                    'Verify your email first, then choose a password. The free plan includes the local Android gallery and no cloud storage.',
+                    'আগে ইমেইল যাচাই করে তারপর পাসওয়ার্ড দিন। ফ্রি প্ল্যানে অ্যান্ড্রয়েড গ্যালারি ব্যবহার করা যায়, ক্লাউড স্টোরেজ নেই।',
+                  )
+                : t('Enter your account email to request a reset link.', 'রিসেট লিংক পেতে অ্যাকাউন্টের ইমেইল দিন।')}
+            </p>{/if}
           <form onsubmit={submit}>
             {#if verify}
               <label>
@@ -296,24 +367,13 @@
               {verify ? t('Save password', 'সংরক্ষণ করুন') : t('Send email', 'ইমেইল পাঠান')}
             </Button>
           </form>
-        {:else if catalog}<p>{t('Account setup is unavailable.', 'অ্যাকাউন্ট খোলা যাচ্ছে না।')}</p>{/if}
-      </section>
-    {:else if account}
-      <section>
-        <h1>{t('Your account', 'আপনার অ্যাকাউন্ট')}</h1>
-        {#if rights}<h2>{rights.plan.name} · {rights.subscription.status}</h2>
-          <p>
-            {gb(rights.storage.usedBytes)} / {gb(rights.storage.limitBytes)} · {gb(rights.storage.reservedBytes)}
-            {t('pending', 'অপেক্ষাধীন')}
-          </p>
-          {#if rights.subscription.expiresAt}<p>
-              {t('Expires', 'মেয়াদ শেষ')}
-              {new Date(rights.subscription.expiresAt).toLocaleDateString()}
-            </p>{/if}{/if}
-        <a href="/account/billing">{t('Payment history', 'পেমেন্ট ইতিহাস')}</a> ·
-        <a href="/user-settings">{t('Profile and devices', 'প্রোফাইল ও ডিভাইস')}</a>
-        · <a href="/account/subscription">{t('Subscription', 'সাবস্ক্রিপশন')}</a> ·
-        <a href="/photos">{t('Photos', 'ছবি')}</a>
+        {:else if catalog && !catalog.registrationOpen}<p>
+            {t('Account setup is unavailable.', 'অ্যাকাউন্ট খোলা যাচ্ছে না।')}
+          </p>{/if}
+        {#if verify && !sent}<a href={route === '/verify-email' ? '/register' : '/forgot-password'}>
+            {t('Request a new link', 'নতুন লিংক নিন')}
+          </a>{/if}
+        <a class="signin" href="/auth/login">{t('Sign in', 'লগইন')}</a>
       </section>
     {:else if route === '/source'}
       <section>
@@ -328,6 +388,18 @@
           </a>{/if}
       </section>
     {:else if route === '/contact'}<h1>{t('Support', 'সহায়তা')}</h1>
+      <p>
+        {t(
+          'For help with access, payments or storage, describe what happened and include your payment reference if relevant. Never share a password or verification code.',
+          'অ্যাকাউন্ট, পেমেন্ট বা স্টোরেজের সমস্যা বিস্তারিত লিখুন। প্রয়োজনে পেমেন্ট রেফারেন্স দিন। পাসওয়ার্ড বা যাচাইকরণ কোড দেবেন না।',
+        )}
+      </p>
+      {#if catalog?.config.support.endsWith('@example.com')}<p>
+          {t(
+            'During private testing, contact the person who invited you.',
+            'পরীক্ষামূলক সময়ে যিনি আপনাকে আমন্ত্রণ জানিয়েছেন তাঁর সঙ্গে যোগাযোগ করুন।',
+          )}
+        </p>{/if}
     {:else if route === '/privacy'}<h1>{t('Privacy', 'গোপনীয়তা')}</h1>
       <p>
         {t(
@@ -349,7 +421,11 @@
           'পেমেন্টের রেফারেন্সসহ যোগাযোগ করুন। কার্ড নম্বর বা পাসওয়ার্ড পাঠাবেন না।',
         )}
       </p>{/if}
-    {#if catalog && !home}<a href={'mailto:' + catalog.config.support}>{catalog.config.support}</a>{/if}
+    {#if catalog && !home && !catalog.config.support.endsWith('@example.com')}<a
+        href={'mailto:' + catalog.config.support}
+      >
+        {catalog.config.support}
+      </a>{/if}
   </main>
   <footer>
     {catalog?.config.company}<a href="/privacy">{t('Privacy', 'গোপনীয়তা')}</a><a href="/terms">
@@ -488,14 +564,14 @@
     width: 100%;
   }
 
-  .landing {
+  .orbit {
     --ink: #171936;
     --accent: #433ac7;
     --line: #dedfec;
     --muted: #545972;
     --wash: #efefff;
   }
-  :global(.dark) .landing {
+  :global(.dark) .orbit {
     --muted: #c1c7de;
     --line: #39415d;
   }
@@ -505,24 +581,24 @@
   .landing main {
     padding: 0;
   }
-  .landing header {
+  .orbit header {
     border-bottom: 1px solid var(--line);
     gap: 1.3rem;
   }
-  .landing .brand {
+  .orbit .brand {
     color: var(--ink);
     font-size: 1.35rem;
     letter-spacing: -0.035em;
     width: auto;
   }
-  .landing header > a:not(.brand) {
+  .orbit header > a:not(.brand) {
     background: var(--ink);
     color: white;
     border-radius: 30px;
     padding: 0.55rem 1.25rem;
     order: 2;
   }
-  :global(.dark) .landing header > a:not(.brand) {
+  :global(.dark) .orbit header > a:not(.brand) {
     color: #101527;
   }
   nav {
@@ -531,47 +607,47 @@
     margin-right: auto;
   }
   nav a,
-  .landing header button {
+  .orbit header button {
     color: var(--muted);
     font-weight: 550;
   }
-  .landing header button:hover,
+  .orbit header button:hover,
   nav a:hover {
     color: var(--accent);
   }
   .landing section {
     padding-block: 4rem;
   }
-  .landing #plans {
+  .orbit #plans {
     text-align: center;
   }
-  .landing #plans select {
+  .orbit #plans select {
     border: 1px solid var(--line);
     margin-left: 0.6rem;
   }
-  .landing .plans {
+  .orbit .plans {
     margin: 2rem 0 1rem;
     text-align: left;
   }
-  .landing article {
+  .orbit article {
     border: 1px solid var(--line);
     background: transparent;
     color: var(--muted);
   }
-  .landing article strong {
+  .orbit article strong {
     color: var(--accent);
   }
-  .landing article h3 {
+  .orbit article h3 {
     font-size: 2rem;
     color: var(--ink);
     margin-bottom: 0;
   }
-  .landing article p {
+  .orbit article p {
     color: var(--ink);
     font-weight: 600;
     margin: 0.5rem 0 1rem;
   }
-  .landing #plans > p {
+  .orbit #plans > p {
     margin: 1rem auto;
     color: var(--muted);
   }
@@ -601,43 +677,139 @@
     background: var(--wash);
     padding: 3rem 1rem;
   }
-  .landing footer {
+  .orbit footer {
     font-size: 0.92rem;
   }
   @media (max-width: 970px) {
     nav {
       display: none;
     }
-    .landing .plans {
+    .orbit .plans {
       grid-template-columns: repeat(2, 1fr);
     }
   }
   @media (max-width: 650px) {
-    .landing header {
+    .orbit header {
       gap: 0.7rem;
       padding: 1rem 0;
       font-size: 0.87rem;
     }
-    .landing .brand {
+    .orbit .brand {
       gap: 0.4rem;
       font-size: 1.05rem;
     }
-    .landing header > a:not(.brand) {
+    .orbit header > a:not(.brand) {
       padding: 0.5rem 0.8rem;
     }
     .landing section {
       padding-block: 2.5rem;
     }
-    .landing article {
+    .orbit article {
       padding: 1rem;
       border-radius: 1rem;
       font-size: 0.9rem;
     }
-    .landing article h3 {
+    .orbit article h3 {
       font-size: 1.5rem;
     }
     #faq {
       display: block;
+    }
+  }
+
+  :global(.dark) .orbit {
+    --ink: #edf0ff;
+    --accent: #a5bcff;
+    --wash: #1e2845;
+  }
+  .inside main {
+    min-height: 68dvh;
+    padding: clamp(1.5rem, 4vw, 3rem) 0;
+  }
+  .dashboard main {
+    max-width: 1000px;
+  }
+  .inside header,
+  .inside footer {
+    border-color: var(--line);
+  }
+  .inside footer {
+    border-top: 1px solid var(--line);
+  }
+  .inside h1 {
+    font-size: clamp(2rem, 4vw, 3rem);
+  }
+  .inside main > p {
+    font-size: 1.1rem;
+    line-height: 1.85;
+  }
+  .orbit .current {
+    border: 2px solid var(--accent);
+    background: var(--wash);
+  }
+  article small {
+    display: block;
+    font-weight: 600;
+    margin-top: 0.3rem;
+    color: var(--accent);
+  }
+  article :is(button, a) {
+    margin-top: 1rem;
+    display: block;
+  }
+  .access,
+  #checkout {
+    max-width: 32rem;
+    margin: 1.5rem auto;
+    border: 1px solid var(--line);
+    padding: clamp(1.25rem, 4vw, 2.25rem);
+    border-radius: 1.6rem;
+  }
+  .access h1 {
+    font-size: 2rem;
+  }
+  .access .signin {
+    display: block;
+    margin-top: 1.5rem;
+    text-align: center;
+  }
+  .access form {
+    margin-bottom: 1.4rem;
+  }
+  .inside label {
+    font-weight: 550;
+  }
+  .inside input:not([type='checkbox']),
+  #checkout select {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--ink);
+    margin-top: 0.4rem;
+    padding: 0.8rem;
+  }
+  .orbit #checkout select {
+    display: block;
+    width: 100%;
+    margin-left: 0;
+  }
+  .inside [role='alert'] {
+    border-left: 3px solid currentColor;
+    padding: 0.9rem;
+    background: var(--wash);
+  }
+  @media (max-width: 650px) {
+    .inside header > a:not(.brand) {
+      font-size: 0.85rem;
+      padding: 0.45rem 0.62rem;
+    }
+    .inside header {
+      gap: 0.45rem;
+    }
+    .inside header .brand {
+      margin-right: auto;
+    }
+    .orbit .plans {
+      gap: 0.6rem;
     }
   }
 </style>
