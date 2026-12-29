@@ -111,6 +111,7 @@ export const getGalleryMocks = (loggerMock: { setContext: () => void }) => {
     personCover: automock(PersonCoverRepository, { strict: false }),
   };
 
+  mocks.orbit.quotaMap.mockResolvedValue(new Map());
   mocks.orbit.commit.mockResolvedValue(true);
   mocks.galleryAsset.getOwnedManifestAssets.mockResolvedValue([]);
   mocks.galleryAsset.getExternalAssetIds.mockResolvedValue(new Set<string>());

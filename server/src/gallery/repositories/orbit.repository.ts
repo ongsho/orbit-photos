@@ -39,6 +39,26 @@ export class OrbitRepository {
     ).rows;
   }
 
+  async quotaMap(owners: string[]) {
+    const quotas = new Map<
+      string,
+      { quotaSizeInBytes: number; quotaUsageInBytes: number; orbitReservedBytes: number; orbitPlan: string }
+    >();
+    if (owners.length === 0) return quotas;
+    const { rows } = await sql<{ owner: string; name: string; capacity: string; used: string; reserved: string }>`
+      SELECT u.owner,a.name,a.capacity,a.used,a.reserved
+      FROM unnest(${owners}::uuid[]) AS u(owner)
+      CROSS JOIN LATERAL orbit_access(u.owner) a`.execute(this.db);
+    for (const row of rows)
+      quotas.set(row.owner, {
+        quotaSizeInBytes: Number(row.capacity),
+        quotaUsageInBytes: Number(row.used),
+        orbitReservedBytes: Number(row.reserved),
+        orbitPlan: row.name,
+      });
+    return quotas;
+  }
+
   async access(owner: string) {
     return (
       await sql<{

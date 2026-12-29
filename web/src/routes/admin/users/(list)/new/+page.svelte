@@ -1,21 +1,17 @@
 <script lang="ts">
-  import { createPreloadedQuery, createQuery, executeMutation } from '#lib/queries/client.ts';
+  import { createPreloadedQuery, executeMutation } from '#lib/queries/client.ts';
   import { getUserConfigQuery } from '#lib/queries/config-user.query.ts';
-  import { getStorageQuery } from '#lib/queries/server-info.query.ts';
   import { createUserAdminMutation } from '#lib/queries/user-admin.query.ts';
   import { Route } from '#lib/route.ts';
-  import { ByteUnit, convertToBytes } from '#lib/utils/byte-units.ts';
   import { Field, FormModal, HelperText, Input, PasswordInput, Stack, Switch } from '@immich/ui';
   import { t } from 'svelte-i18n';
   import { goto } from '$app/navigation';
 
   const queries = {
     config: createPreloadedQuery(getUserConfigQuery),
-    storage: createQuery(getStorageQuery),
   };
 
   const config = $derived(queries.config.data);
-  const serverInfo = $derived(queries.storage.data);
 
   let success = $state(false);
 
@@ -27,11 +23,7 @@
   let notify = $state(true);
   let isAdmin = $state(false);
 
-  let quotaSize: string | undefined = $state();
   let isCreatingUser = $state(false);
-
-  let quotaSizeInBytes = $derived(quotaSize === null ? null : convertToBytes(Number(quotaSize), ByteUnit.GiB));
-  let quotaSizeWarning = $derived(quotaSizeInBytes && serverInfo && quotaSizeInBytes > serverInfo.diskSizeRaw);
 
   const passwordMismatch = $derived(password !== passwordConfirm && passwordConfirm.length > 0);
   const passwordMismatchMessage = $derived(passwordMismatch ? $t('password_does_not_match') : '');
@@ -59,7 +51,6 @@
             password: password || undefined,
             shouldChangePassword,
             name,
-            quotaSizeInBytes,
             notify,
             isAdmin,
           },
@@ -105,12 +96,11 @@
       <Input bind:value={name} />
     </Field>
 
-    <Field label={$t('admin.quota_size_gib')}>
-      <Input bind:value={quotaSize} type="number" placeholder={$t('unlimited')} min="0" step="1" />
-      {#if quotaSizeWarning}
-        <HelperText color="danger">{$t('errors.quota_higher_than_disk_size')}</HelperText>
-      {/if}
-    </Field>
+    <p>
+      {localStorage.getItem('orbit-language') === 'bn'
+        ? 'ফ্রি প্ল্যান · ০ GB ক্লাউড স্টোরেজ'
+        : 'Free plan · 0 GB cloud storage'}
+    </p>
 
     <Field label={$t('admin.admin_user')}>
       <Switch bind:checked={isAdmin} />
