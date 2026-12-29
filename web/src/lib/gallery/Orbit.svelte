@@ -3,6 +3,7 @@
   import { Button } from '@immich/ui';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
+  import OrbitHero from './OrbitHero.svelte';
 
   type Plan = { code: string; name: string; months: number; capacity: number; amount: number; currency: string };
   type Catalog = {
@@ -99,12 +100,18 @@
   }
 </script>
 
-<div class="orbit" lang={bn ? 'bn' : 'en'}>
+<div class="orbit" class:landing={home} lang={bn ? 'bn' : 'en'}>
   <header>
     <a class="brand" href="/">
       <img src="/orbit.svg" alt="" width="32" height="32" />{catalog?.config.name ?? 'Orbit Photos'}
     </a>
-    <a href="/pricing">{t('Pricing', 'মূল্য')}</a>{#if authManager.authenticated}
+    {#if home}<nav>
+        <a href="#features">{t('How it works', 'যেভাবে কাজ করে')}</a><a href="#plans">{t('Pricing', 'মূল্য')}</a><a
+          href="#faq"
+        >
+          {t('FAQ', 'প্রশ্নোত্তর')}
+        </a><a href="#android">{t('Android', 'অ্যান্ড্রয়েড')}</a>
+      </nav>{:else}<a href="/pricing">{t('Pricing', 'মূল্য')}</a>{/if}{#if authManager.authenticated}
       <a href="/account">{t('Account', 'অ্যাকাউন্ট')}</a>
     {:else if catalog && !catalog.registrationOpen}
       <a href="/setup">{t('Setup', 'সেটআপ')}</a>
@@ -112,6 +119,7 @@
       <a href="/auth/login">{t('Sign in', 'লগইন')}</a>
     {/if}
     <button
+      type="button"
       onclick={() => {
         bn = !bn;
         localStorage.setItem('orbit-language', bn ? 'bn' : 'en');
@@ -128,40 +136,10 @@
         )}
       </p>{/if}
     {#if home}
-      <section class="hero">
-        <div>
-          <h1>{t('Your photos, on your terms.', 'আপনার ছবি, আপনার নিয়ন্ত্রণে।')}</h1>
-          <p>
-            {t(
-              'Browse on Android for free. Choose a plan when you want a cloud copy.',
-              'অ্যান্ড্রয়েডে বিনামূল্যে ছবি দেখুন। ক্লাউড কপির জন্য প্ল্যান বেছে নিন।',
-            )}
-          </p>
-          {#if authManager.authenticated}
-            <Button href="/photos" shape="round" size="large">{t('My photos', 'আমার ছবি')}</Button>
-          {:else if catalog?.registrationOpen}
-            <Button href="/register" shape="round" size="large">{t('Create an account', 'অ্যাকাউন্ট খুলুন')}</Button>
-          {:else}
-            <Button href="/pricing" shape="round" size="large">{t('View plans', 'প্ল্যান দেখুন')}</Button>
-          {/if}
-        </div>
-        <div class="demo">
-          <strong>{t('How backup works', 'ব্যাকআপ যেভাবে কাজ করে')}</strong>
-          <ol>
-            <li>{t('Sign in and choose which photos Android can show.', 'লগইন করে কোন ছবি দেখাবেন তা বেছে নিন।')}</li>
-            <li>{t('Browse by date or album, even offline.', 'অফলাইনেও তারিখ বা অ্যালবাম অনুযায়ী দেখুন।')}</li>
-            <li>
-              {t(
-                'With a paid plan, select albums and turn on automatic backup.',
-                'পেইড প্ল্যানে অ্যালবাম বেছে নিয়ে স্বয়ংক্রিয় ব্যাকআপ চালু করুন।',
-              )}
-            </li>
-          </ol>
-        </div>
-      </section>
+      <OrbitHero {bn} signedIn={authManager.authenticated} canRegister={!!catalog?.registrationOpen} />
     {/if}
     {#if home || route === '/pricing' || route === '/account/subscription'}
-      <section>
+      <section id="plans">
         <h2>{t('Storage plans', 'স্টোরেজ প্ল্যান')}</h2>
         <label>
           {t('Billing period', 'বিলের মেয়াদ')}
@@ -172,7 +150,7 @@
           </select>
         </label>
         <div class="plans">
-          {#each catalog?.plans.filter((p) => p.months === months) ?? [] as p}
+          {#each catalog?.plans.filter((p) => p.months === months) ?? [] as p (p.code)}
             <article>
               <strong>{p.name}</strong>
               <h3>{gb(p.capacity)}</h3>
@@ -188,7 +166,9 @@
                 {t('Plan', 'প্ল্যান')}
                 <select required bind:value={code}>
                   <option value="">—</option>
-                  {#each catalog.plans.filter((p) => p.months === months && p.capacity > 0) as p}<option value={p.code}>
+                  {#each catalog.plans.filter((p) => p.months === months && p.capacity > 0) as p (p.code)}<option
+                      value={p.code}
+                    >
                       {p.name} · {price(p)}
                     </option>{/each}
                 </select>
@@ -197,7 +177,7 @@
                 {t('Pay with', 'পেমেন্ট পদ্ধতি')}
                 <select required bind:value={provider}>
                   <option value="">—</option>
-                  {#each catalog.gateways as gateway}<option value={gateway.provider}>
+                  {#each catalog.gateways as gateway (gateway.provider)}<option value={gateway.provider}>
                       {names[gateway.provider]}
                       {gateway.mode === 'sandbox' ? '(Test)' : ''}
                     </option>{/each}
@@ -236,7 +216,7 @@
       </section>
     {/if}
     {#if home}
-      <section>
+      <section id="faq">
         <h2>{t('Common questions', 'সাধারণ প্রশ্ন')}</h2>
         <details>
           <summary>{t('Does media access start backup?', 'অনুমতি দিলেই কি ব্যাকআপ শুরু হয়?')}</summary>{t(
@@ -253,7 +233,7 @@
       </section>
     {/if}
     {#if home || route === '/download'}
-      <section>
+      <section id="android">
         <h2>{t('Get the Android app', 'অ্যান্ড্রয়েড অ্যাপ নিন')}</h2>
         {#if catalog?.config.apk}<a href={catalog.config.apk}>{t('Download APK', 'এপিকে ডাউনলোড')}</a>{:else}{t(
             'No signed release is available yet.',
@@ -277,7 +257,7 @@
                   'যোগ্য হলে ইমেইলে লিঙ্ক পাবেন। মেয়াদ ৩০ মিনিট।',
                 )}
           </p>
-          {#if !verify}<button onclick={() => (sent = false)}>
+          {#if !verify}<button type="button" onclick={() => (sent = false)}>
               {t('Request another email', 'আবার ইমেইল পাঠান')}
             </button>{/if}
         {:else if catalog?.registrationOpen}
@@ -369,7 +349,7 @@
           'পেমেন্টের রেফারেন্সসহ যোগাযোগ করুন। কার্ড নম্বর বা পাসওয়ার্ড পাঠাবেন না।',
         )}
       </p>{/if}
-    {#if catalog}<a href={'mailto:' + catalog.config.support}>{catalog.config.support}</a>{/if}
+    {#if catalog && !home}<a href={'mailto:' + catalog.config.support}>{catalog.config.support}</a>{/if}
   </main>
   <footer>
     {catalog?.config.company}<a href="/privacy">{t('Privacy', 'গোপনীয়তা')}</a><a href="/terms">
@@ -449,7 +429,6 @@
   footer {
     padding-block: 2rem;
   }
-  .hero,
   .plans {
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(min(100%, 390px), 1fr));
@@ -479,17 +458,11 @@
     margin: 1rem 0 1.5rem;
     max-width: 60ch;
   }
-  .demo,
   article {
     background: var(--wash);
     padding: 2rem;
     border-radius: 1.5rem;
   }
-  ol {
-    list-style: decimal;
-    padding-left: 1.25rem;
-  }
-  li,
   details {
     padding-top: 1rem;
   }
@@ -513,5 +486,158 @@
   input:not([type='checkbox']) {
     display: block;
     width: 100%;
+  }
+
+  .landing {
+    --ink: #171936;
+    --accent: #433ac7;
+    --line: #dedfec;
+    --muted: #545972;
+    --wash: #efefff;
+  }
+  :global(.dark) .landing {
+    --muted: #c1c7de;
+    --line: #39415d;
+  }
+  .landing :is(main, header, footer) {
+    max-width: 1200px;
+  }
+  .landing main {
+    padding: 0;
+  }
+  .landing header {
+    border-bottom: 1px solid var(--line);
+    gap: 1.3rem;
+  }
+  .landing .brand {
+    color: var(--ink);
+    font-size: 1.35rem;
+    letter-spacing: -0.035em;
+    width: auto;
+  }
+  .landing header > a:not(.brand) {
+    background: var(--ink);
+    color: white;
+    border-radius: 30px;
+    padding: 0.55rem 1.25rem;
+    order: 2;
+  }
+  :global(.dark) .landing header > a:not(.brand) {
+    color: #101527;
+  }
+  nav {
+    display: flex;
+    gap: 2rem;
+    margin-right: auto;
+  }
+  nav a,
+  .landing header button {
+    color: var(--muted);
+    font-weight: 550;
+  }
+  .landing header button:hover,
+  nav a:hover {
+    color: var(--accent);
+  }
+  .landing section {
+    padding-block: 4rem;
+  }
+  .landing #plans {
+    text-align: center;
+  }
+  .landing #plans select {
+    border: 1px solid var(--line);
+    margin-left: 0.6rem;
+  }
+  .landing .plans {
+    margin: 2rem 0 1rem;
+    text-align: left;
+  }
+  .landing article {
+    border: 1px solid var(--line);
+    background: transparent;
+    color: var(--muted);
+  }
+  .landing article strong {
+    color: var(--accent);
+  }
+  .landing article h3 {
+    font-size: 2rem;
+    color: var(--ink);
+    margin-bottom: 0;
+  }
+  .landing article p {
+    color: var(--ink);
+    font-weight: 600;
+    margin: 0.5rem 0 1rem;
+  }
+  .landing #plans > p {
+    margin: 1rem auto;
+    color: var(--muted);
+  }
+  #faq {
+    border-top: 1px solid var(--line);
+    display: grid;
+    grid-template-columns: 1fr 1.6fr;
+  }
+  #faq h2 {
+    grid-row: span 2;
+  }
+  details {
+    border-bottom: 1px solid var(--line);
+    padding: 1rem 0;
+    color: var(--muted);
+  }
+  summary {
+    font-size: 1.08rem;
+    color: var(--ink);
+  }
+  details[open] summary {
+    margin-bottom: 0.65rem;
+  }
+  .landing #android {
+    border-radius: 1.5rem;
+    text-align: center;
+    background: var(--wash);
+    padding: 3rem 1rem;
+  }
+  .landing footer {
+    font-size: 0.92rem;
+  }
+  @media (max-width: 970px) {
+    nav {
+      display: none;
+    }
+    .landing .plans {
+      grid-template-columns: repeat(2, 1fr);
+    }
+  }
+  @media (max-width: 650px) {
+    .landing header {
+      gap: 0.7rem;
+      padding: 1rem 0;
+      font-size: 0.87rem;
+    }
+    .landing .brand {
+      gap: 0.4rem;
+      font-size: 1.05rem;
+    }
+    .landing header > a:not(.brand) {
+      padding: 0.5rem 0.8rem;
+    }
+    .landing section {
+      padding-block: 2.5rem;
+    }
+    .landing article {
+      padding: 1rem;
+      border-radius: 1rem;
+      font-size: 0.9rem;
+    }
+    .landing article h3 {
+      font-size: 1.5rem;
+    }
+    #faq {
+      display: block;
+    }
   }
 </style>
