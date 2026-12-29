@@ -126,7 +126,7 @@
         >
           {t('FAQ', 'প্রশ্নোত্তর')}
         </a><a href="#android">{t('Android', 'অ্যান্ড্রয়েড')}</a>
-      </nav>{:else}<a href="/pricing">{t('Pricing', 'মূল্য')}</a>{/if}{#if authManager.authenticated}
+      </nav>{:else}<a class="price-link" href="/pricing">{t('Pricing', 'মূল্য')}</a>{/if}{#if authManager.authenticated}
       <a href="/account">{t('Account', 'অ্যাকাউন্ট')}</a>
     {:else if catalog && !catalog.registrationOpen}
       <a href="/setup">{t('Setup', 'সেটআপ')}</a>
@@ -438,18 +438,26 @@
 
 <style>
   .orbit {
-    --ink: #172448;
-    --accent: #3736ae;
-    --wash: #eff3ff;
-    background: #fff;
+    --ink: #191d22;
+    --muted: #46515c;
+    --secondary: #66717c;
+    --accent: #155fc6;
+    --on-accent: white;
+    --line: #e0e4e8;
+    --wash: #f1f5fa;
+    background: #fcfcfc;
     color: var(--ink);
     min-height: 100dvh;
     line-height: 1.65;
-    padding: 0 6vw;
+    padding: 0 4.6vw;
   }
   :global(.dark) .orbit {
     background: #101527;
-    --ink: #edf0ff;
+    --ink: #f5f6fa;
+    --secondary: #a6b1bf;
+    --on-accent: #101527;
+    --line: #374250;
+    --muted: #c7cfdb;
     --accent: #a5bcff;
     --wash: #1e2845;
     color-scheme: dark;
@@ -537,7 +545,7 @@
   article {
     background: var(--wash);
     padding: 2rem;
-    border-radius: 1.5rem;
+    border-radius: 0.85rem;
   }
   details {
     padding-top: 1rem;
@@ -564,19 +572,8 @@
     width: 100%;
   }
 
-  .orbit {
-    --ink: #171936;
-    --accent: #433ac7;
-    --line: #dedfec;
-    --muted: #545972;
-    --wash: #efefff;
-  }
-  :global(.dark) .orbit {
-    --muted: #c1c7de;
-    --line: #39415d;
-  }
   .landing :is(main, header, footer) {
-    max-width: 1200px;
+    max-width: 1280px;
   }
   .landing main {
     padding: 0;
@@ -584,16 +581,17 @@
   .orbit header {
     border-bottom: 1px solid var(--line);
     gap: 1.3rem;
+    padding-block: 1rem;
   }
   .orbit .brand {
     color: var(--ink);
-    font-size: 1.35rem;
+    font-size: 1.2rem;
     letter-spacing: -0.035em;
     width: auto;
   }
   .orbit header > a:not(.brand) {
-    background: var(--ink);
-    color: white;
+    background: var(--accent);
+    color: var(--on-accent);
     border-radius: 30px;
     padding: 0.55rem 1.25rem;
     order: 2;
@@ -604,12 +602,30 @@
   nav {
     display: flex;
     gap: 2rem;
-    margin-right: auto;
+    margin-right: 1rem;
   }
   nav a,
   .orbit header button {
     color: var(--muted);
-    font-weight: 550;
+    font-weight: 500;
+  }
+
+  .orbit header > a.price-link:not(.brand) {
+    background: transparent;
+    color: var(--muted);
+    order: 0;
+    padding: 0;
+  }
+  .orbit header button {
+    border: 1px solid var(--line);
+    padding: 0.18rem 0.6rem;
+    border-radius: 6px;
+    font-size: 0.9rem;
+  }
+  @media (max-width: 540px) {
+    .orbit header > a.price-link:not(.brand) {
+      display: none;
+    }
   }
   .orbit header button:hover,
   nav a:hover {
@@ -672,7 +688,7 @@
     margin-bottom: 0.65rem;
   }
   .landing #android {
-    border-radius: 1.5rem;
+    border-radius: 0.85rem;
     text-align: center;
     background: var(--wash);
     padding: 3rem 1rem;
@@ -718,7 +734,11 @@
   }
 
   :global(.dark) .orbit {
-    --ink: #edf0ff;
+    --ink: #f5f6fa;
+    --secondary: #a6b1bf;
+    --on-accent: #101527;
+    --line: #374250;
+    --muted: #c7cfdb;
     --accent: #a5bcff;
     --wash: #1e2845;
   }
@@ -763,7 +783,7 @@
     margin: 1.5rem auto;
     border: 1px solid var(--line);
     padding: clamp(1.25rem, 4vw, 2.25rem);
-    border-radius: 1.6rem;
+    border-radius: 0.85rem;
   }
   .access h1 {
     font-size: 2rem;
@@ -810,6 +830,25 @@
     }
     .orbit .plans {
       gap: 0.6rem;
+    }
+  }
+  @media (max-width: 365px) {
+    .orbit header {
+      gap: 0.375rem;
+    }
+    .orbit header button {
+      padding-inline: 0.35rem;
+      font-size: 0.8rem;
+    }
+    .orbit header > a:not(.brand) {
+      padding-inline: 0.55rem;
+    }
+    .orbit .brand {
+      font-size: 0.95rem;
+    }
+    .brand img {
+      width: 26px;
+      height: 26px;
     }
   }
 </style>

@@ -21,3 +21,18 @@ it('lets visitors browse sample photos without leaving the landing page', async 
   await dialog.getByRole('button', { name: 'Close' }).click();
   await expect.element(dialog).not.toBeInTheDocument();
 });
+
+it('cycles the lens preview and opens the selected photo', async () => {
+  const screen = await render(OrbitHero, { signedIn: false, canRegister: false, bn: false });
+  const next = screen.getByRole('button', { name: 'Next preview' });
+  await screen.getByRole('button', { name: 'Previous preview' }).click();
+  await expect
+    .element(screen.getByRole('button', { name: 'Waves on a sandy beach' }))
+    .toHaveAttribute('aria-pressed', 'true');
+  await next.click();
+  await next.click();
+  await screen.getByRole('button', { name: 'Enlarge photo' }).click();
+  const dialog = screen.getByRole('dialog');
+  await expect.element(dialog.getByRole('img', { name: 'Golden retriever' })).toBeVisible();
+  await dialog.getByRole('button', { name: 'Close' }).click();
+});
