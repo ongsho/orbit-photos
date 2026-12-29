@@ -61,7 +61,6 @@ import de.opennoodle.gallery.core.model.ShownPage
 import de.opennoodle.gallery.core.rest.connect.AppVersions
 import de.opennoodle.gallery.core.rest.connect.ServerVersion
 import de.opennoodle.gallery.core.rest.connect.SignIn
-import de.opennoodle.gallery.core.rest.connect.VersionNotice
 import de.opennoodle.gallery.feature.backup.LocalDevicePictures
 import de.opennoodle.gallery.feature.connect.ConnectActions
 import de.opennoodle.gallery.feature.connect.ConnectFrame
@@ -211,7 +210,7 @@ private fun SignedIn(
   val cast by core.casting.state.collectAsStateWithLifecycle()
   val backup = rememberBackupSlot(core) { model.navigate { it.push(Route.Backup) } }
   val backupRow = rememberBackupRow(core, backup)
-  val freeUpRow = rememberFreeUpRow(core, settings.readOnly) { model.navigate { it.push(Route.FreeUpSpace) } }
+  val freeUpRow = rememberFreeUpRow(core, settings.readOnly || (known.storage?.storage?.limitBytes ?: 0L) == 0L) { model.navigate { it.push(Route.FreeUpSpace) } }
   val isAccountOpen by rememberUpdatedState(account)
   val picture = rememberAvatar(file)
   val user = core.sessions.secret?.user
@@ -219,7 +218,6 @@ private fun SignedIn(
   val color = known.user?.avatarColor ?: "primary"
   val policy = Policy(readOnly = settings.readOnly)
   val capabilities = remember(facts) { facts.capabilities() }
-  val notice = VersionNotice.of(facts, APP_VERSIONS, known.user?.isAdmin ?: user?.isAdmin ?: false)
   val stage = rememberMemories(core, session, model, activity)
   val viewerAdds = rememberViewerAdds(core)
   val viewer = rememberViewer(core, model, activity, viewerAdds)
@@ -277,7 +275,7 @@ private fun SignedIn(
   CompositionLocalProvider(LocalDevicePictures provides pictures, LocalMemoryStage provides stage, LocalSelectionSearch provides selectionSearch, LocalSearchSession provides search) { Arrival(modifier) { Shell(
     ShellState(
       navigation, capabilities, policy, Connection.of(link), syncing,
-      AccountMark(name, color, picture, backup, hasNotice = notice != null),
+      AccountMark(name, color, picture, backup, hasNotice = false),
       // Flutter's bars show it only while casting, and not to somebody else holding the phone.
       castingTo = cast.receiver?.name?.takeIf { cast.isConnected && !settings.readOnly },
       bar = Bar.parse(settings.bar), barWide = Bar.parse(settings.barWide), hasCleanup = hasCleanup,
@@ -295,7 +293,7 @@ private fun SignedIn(
     AccountSheet(
       AccountState(
         name, known.user?.email?.ifEmpty { null } ?: user?.email.orEmpty(), color, picture, policy, link, known.usage,
-        "${BuildConfig.VERSION_NAME} build.${BuildConfig.VERSION_CODE}", facts.version?.toString(), facts.latest?.toString(), notice, rows = listOfNotNull(backupRow, freeUpRow),
+        "${BuildConfig.VERSION_NAME} build.${BuildConfig.VERSION_CODE}", rows = listOfNotNull(backupRow, freeUpRow),
         pictureBusy = sheet.pictureBusy, pictureFailed = sheet.pictureFailed, approving = sheet.approving,
         signingOut = sheet.signingOut, signOutFailed = sheet.signOutFailed,
         // Somebody else has the phone: Photos is all there is.
@@ -422,7 +420,7 @@ private fun Connect(main: MainState, connect: ConnectModel, model: MainViewModel
       connect.find()
     }
   }
-  OnBack(BackLayer.Page, state.step != Step.Address || state.question is Question.PlainHttp || state.question == Question.LocalNetwork) { connect.back() }
+  OnBack(BackLayer.Page, state.step is Step.ChangePassword || state.question != null) { connect.back() }
   // Sent to Android's settings, the user starts the search again when back.
   val askLocalNetwork = rememberLocalNetworkRequest(activity) { granted ->
     core.localNetworkAnswered()
@@ -430,6 +428,13 @@ private fun Connect(main: MainState, connect: ConnectModel, model: MainViewModel
   }
   val actions = remember(connect, model, askLocalNetwork) {
     object : ConnectActions {
+      override fun website() {
+        try {
+          activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(BuildConfig.ORBIT_URL)))
+        } catch (_: android.content.ActivityNotFoundException) {
+          connect.noBrowser()
+        }
+      }
       override fun setAddress(text: String) = connect.setAddress(text)
       override fun find() {
         connect.setAddress(BuildConfig.ORBIT_URL)
@@ -451,7 +456,7 @@ private fun Connect(main: MainState, connect: ConnectModel, model: MainViewModel
     }
   }
   val name = androidx.compose.ui.res.stringResource(R.string.app_name)
-  ConnectScreen(ConnectFrame(name, BuildConfig.VERSION_NAME, main.pending, main.session is SessionState.Expired, offline), state, actions, intro = connect.intro)
+  ConnectScreen(ConnectFrame(name, BuildConfig.VERSION_NAME, main.pending, main.session is SessionState.Expired, offline), state, actions)
 }
 
 /** A page of the stack. Each slice adds its own, here and in [Registry.canOpen]. */

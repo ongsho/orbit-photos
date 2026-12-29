@@ -96,7 +96,7 @@ class LiveAccountTest {
   private val web = MockWebServer()
   private val asked = CopyOnWriteArrayList<String>()
   private var user = """{"name":"Alice","email":"a@b","isAdmin":true,"avatarColor":"pink"}"""
-  private var storage = """{"diskUse":"1.0 GiB","diskSize":"4.0 GiB","diskUsagePercentage":25.0,"more":1}"""
+  private var storage = """{"plan":{"code":"standard","name":"Standard"},"storage":{"usedBytes":5000000000,"limitBytes":20000000000},"features":{"cloudUpload":true}}"""
   private var upload = 201
   private var downloads = 0
   private var downloadFails = false
@@ -108,7 +108,7 @@ class LiveAccountTest {
         asked += "${request.method} ${request.url.encodedPath}"
         return when (request.url.encodedPath) {
           "/api/users/me" -> MockResponse(body = user)
-          "/api/server/storage" -> MockResponse(body = storage)
+          "/api/orbit/entitlements" -> MockResponse(body = storage)
           else -> {
             val body = request.body?.utf8().orEmpty()
             if ("name=\"file\"; filename=\"profile-picture.jpg\"" !in body || "image/jpeg" !in body || "JPEG" !in body) MockResponse(code = 400)
@@ -142,11 +142,21 @@ class LiveAccountTest {
   private fun withPicture(changed: String) = """{"name":"Alice","profileImagePath":"/p","profileChangedAt":"$changed"}"""
 
   @Test
-  fun `the user and the server's disk are read when the server answers`() {
+  fun `free ignores legacy quota and never asks for the disk`() {
+    user = """{"name":"Free user","quotaSizeInBytes":99999999999}"""
+    storage = """{"plan":{"code":"free","name":"Free"},"storage":{"usedBytes":0,"limitBytes":0}}"""
+    val facts = soon { account().facts.first { it.user != null } }
+    assertEquals(false, "GET /api/server/storage" in asked)
+    assertEquals("0 GB", facts.usage?.total)
+    assertEquals(0f, facts.usage?.fraction)
+  }
+
+  @Test
+  fun `the signed-in plan is read when the service answers`() {
     val account = account()
     soon { account.facts.first { it.storage != null } }
     assertEquals(AccountUser("Alice", "a@b", true, "pink"), account.facts.value.user)
-    assertEquals(Usage("1.0 GiB", "4.0 GiB", .25f), account.facts.value.usage)
+    assertEquals(Usage("5 GB", "20 GB", .25f, "Standard"), account.facts.value.usage)
     assertNull(account.picture.value)
     assertEquals("no picture is asked for where there is none", 0, downloads)
   }
@@ -154,22 +164,24 @@ class LiveAccountTest {
   @Test
   fun `what the server says is one line of plain text`() {
     user = """{"name":"Al\u202Eice\n\nx","email":"a\u0000@b${"x".repeat(1_000)}"}"""
-    storage = """{"diskUse":"1\u2066.0 GiB","diskSize":"4.0\nGiB"}"""
+    storage = """{"plan":{"name":"Li\nte","code":"lite"},"storage":{"usedBytes":512000000,"limitBytes":10000000000}}"""
     val account = account()
     soon { account.facts.first { it.storage != null } }
     val known = account.facts.value
-    assertEquals(listOf("Alice x", "1.0 GiB", "4.0 GiB"), listOf(known.user?.name, known.storage?.diskUse, known.storage?.diskSize))
+    assertEquals(listOf("Alice x", "Li te", "512 MB"), listOf(known.user?.name, known.usage?.plan, known.usage?.used))
     assertEquals(200, known.user?.email?.length)
   }
 
   @Test
-  fun `a quota counts for more than the disk`() {
-    user = """{"quotaSizeInBytes":2147483648,"quotaUsageInBytes":3221225472}"""
+  fun `downgrades clamp the bar but preserve actual usage`() {
     val account = account()
-    val usage = soon { account.facts.first { it.storage != null } }.usage!!
-    assertEquals("3.0 GiB of 2.0 GiB", "${usage.used} of ${usage.total}")
+    soon { account.facts.first { it.storage != null } }
+    storage = """{"plan":{"name":"Lite","code":"lite"},"storage":{"usedBytes":12000000000,"limitBytes":10000000000}}"""
+    soon { account.refresh() }
+    val usage = account.facts.value.usage!!
+    assertEquals("12 GB", usage.used)
+    assertEquals("10 GB", usage.total)
     assertEquals(1f, usage.fraction)
-    assertEquals(Usage("1.0 GiB", "4.0 GiB", .25f), AccountFacts(AccountUser(quotaSizeInBytes = 0), ServerStorage("1.0 GiB", "4.0 GiB", 25.0)).usage)
     assertNull(AccountFacts(AccountUser()).usage)
     assertEquals(0f, Usage("", "", Float.NaN).fraction)
   }
@@ -275,7 +287,7 @@ class LiveAccountTest {
     storage = "[]"
     soon { account.refresh() }
     assertEquals("Alice", account.facts.value.user?.name)
-    assertEquals("1.0 GiB", account.facts.value.storage?.diskUse)
+    assertEquals("5 GB", account.facts.value.usage?.used)
   }
 
   @Test

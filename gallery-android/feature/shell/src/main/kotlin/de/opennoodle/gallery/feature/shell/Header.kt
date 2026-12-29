@@ -14,7 +14,7 @@ import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.lerp
 import de.opennoodle.gallery.core.model.Tab
-import de.opennoodle.gallery.ui.design.components.GalleryMark
+import de.opennoodle.gallery.ui.design.components.OrbitMark
 import de.opennoodle.gallery.ui.design.components.GalleryMarkSide
 import de.opennoodle.gallery.ui.design.components.Swirl
 import de.opennoodle.gallery.ui.design.theme.OnPhoto
@@ -290,13 +290,13 @@ private fun TitleSide(host: TabHost, name: String, onHome: () -> Unit, modifier:
         )
       }
     }
-    if (mark > 0f) HomeMark(mark, !reduced, onHome, Modifier.align(Alignment.CenterStart))
+    if (mark > 0f) HomeMark(mark, onHome, Modifier.align(Alignment.CenterStart))
   }
 }
 
 /** The mark leads to the Library; on the Library it is the Library tapped again. */
 @Composable
-private fun HomeMark(shown: Float, turns: Boolean, onHome: () -> Unit, modifier: Modifier) {
+private fun HomeMark(shown: Float, onHome: () -> Unit, modifier: Modifier) {
   val source = remember { MutableInteractionSource() }
   val label = tr(S.library)
   // 4 dp in from where the title starts, as on iOS, in a target of 48.
@@ -305,7 +305,7 @@ private fun HomeMark(shown: Float, turns: Boolean, onHome: () -> Unit, modifier:
       .clickable(source, null, role = Role.Button, onClick = onHome).semantics { contentDescription = label }
       .focusRing(source, CircleShape).pressed(source, Press.Control),
     Alignment.Center,
-  ) { GalleryMark(Modifier.size(GalleryMarkSide).testTag("home-mark-picture"), shown, turns) }
+  ) { OrbitMark(Modifier.size(GalleryMarkSide).graphicsLayer { alpha = shown }.testTag("home-mark-picture")) }
 }
 
 private val MARK_TARGET = 48.dp

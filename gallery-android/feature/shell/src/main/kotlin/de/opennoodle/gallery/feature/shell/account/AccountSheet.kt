@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -25,7 +24,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -39,11 +37,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDirection
@@ -53,7 +49,6 @@ import de.opennoodle.gallery.core.api.ServerState
 import de.opennoodle.gallery.core.model.Policy
 import de.opennoodle.gallery.core.model.Route
 import de.opennoodle.gallery.core.rest.account.Usage
-import de.opennoodle.gallery.core.rest.connect.VersionNotice
 import de.opennoodle.gallery.feature.shell.BackupBadge
 import de.opennoodle.gallery.feature.shell.BackupSlot
 import de.opennoodle.gallery.ui.design.components.ActionRow
@@ -63,6 +58,7 @@ import de.opennoodle.gallery.ui.design.components.Sheet
 import de.opennoodle.gallery.ui.design.theme.OnPhoto
 import de.opennoodle.gallery.ui.design.components.Avatar
 import de.opennoodle.gallery.ui.design.components.Confirm
+import de.opennoodle.gallery.ui.design.components.StatusIcons
 import de.opennoodle.gallery.ui.design.components.Icons
 import de.opennoodle.gallery.ui.design.components.MainButton
 import de.opennoodle.gallery.ui.design.components.Notice
@@ -85,9 +81,6 @@ data class AccountState(
   /** Null until the server has ever said. */
   val usage: Usage?,
   val appVersion: String,
-  val serverVersion: String?,
-  val latestVersion: String?,
-  val notice: VersionNotice?,
   /** Null where there is no backup to show. */
   val backup: BackupSlot? = null,
   /** Of later slices: free up space, what's new. */
@@ -146,7 +139,6 @@ fun AccountContent(state: AccountState, actions: AccountActions, onClose: () -> 
     if (state.pictureFailed) Problem(tr(S.errors_unable_to_set_profile_picture))
     if (state.policy.readOnly) Notice(tr(S.profile_drawer_readonly_mode), Modifier.testTag("read-only-notice"), warning = false)
     state.link?.let { Trouble(it, state.approving, actions::approveNetwork) }
-    state.notice?.let { VersionCard(it) { actions.view(AccountLink.Releases) } }
     state.usage?.let { Storage(it) }
     val rows = listOfNotNull(
       if (state.collections) AccountRow(Icons.CollectionsBookmarkOutline, tr(S.collections), "collections") { actions.open(Route.Collections) } else null,
@@ -235,31 +227,14 @@ private fun Trouble(link: ServerLink, approving: Boolean, onApprove: () -> Unit)
 }
 
 @Composable
-private fun VersionCard(notice: VersionNotice, onView: () -> Unit) {
-  val bad = notice == VersionNotice.Unknown
-  Surface(
-    Modifier.fillMaxWidth().testTag("notice:$notice").semantics { liveRegion = LiveRegionMode.Polite }, MaterialTheme.shapes.medium,
-    if (bad) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer,
-  ) {
-    Row(Modifier.padding(start = 18.dp, end = 6.dp, top = 4.dp, bottom = 4.dp).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-      Text(
-        when (notice) {
-          VersionNotice.AppOutOfDate -> tr(S.app_update_available)
-          VersionNotice.ServerOutOfDate -> tr(S.server_update_available)
-          VersionNotice.Unknown -> tr(S.unable_to_check_version)
-        },
-        Modifier.weight(1f).padding(vertical = 10.dp), style = MaterialTheme.typography.bodyLarge,
-      )
-      if (!bad) QuietButton(tr(if (notice == VersionNotice.AppOutOfDate) S.action_common_update else S.view), "view-release", onClick = onView)
-    }
-  }
-}
-
-@Composable
 private fun Storage(usage: Usage) {
   Group {
     Column(Modifier.padding(18.dp).testTag("storage").semantics(mergeDescendants = true) { }, Arrangement.spacedBy(10.dp)) {
-      Text(tr(S.backup_controller_page_server_storage), style = MaterialTheme.typography.titleSmall)
+      Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(StatusIcons.Storage, null, Modifier.size(20.dp))
+        Text(usage.plan, Modifier.padding(start = 10.dp).weight(1f), style = MaterialTheme.typography.titleMedium)
+        Text(usage.total, style = MaterialTheme.typography.titleMedium)
+      }
       LinearProgressIndicator({ usage.fraction }, Modifier.fillMaxWidth().height(8.dp), drawStopIndicator = { }, gapSize = 0.dp)
       Text(
         tr(S.backup_controller_page_storage_format, "used" to usage.used, "total" to usage.total),
@@ -274,16 +249,13 @@ private fun Server(state: AccountState) {
   Group {
     Column(Modifier.padding(horizontal = 18.dp, vertical = 10.dp).testTag("link:${state.link?.state}")) {
       Fact(tr(S.server_info_box_app_version), state.appVersion)
-      Fact(tr(S.server_version), state.serverVersion ?: "–")
-      state.link?.let { Fact(tr(S.server_info_box_server_url), it.address) }
-      state.latestVersion?.let { Fact(tr(S.latest_version), it) }
       val status = state.link?.let {
         when {
           it.notThisServer || it.unverifiedNetwork != null -> null
-          it.state == ServerState.Reachable -> tr(S.server_online)
+          it.state == ServerState.Reachable -> null
           it.state == ServerState.Unknown -> null
           it.offline -> tr(S.offline)
-          else -> tr(S.server_offline)
+          else -> tr(S.offline)
         }
       }
       status?.let { Text(it, Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium) }
@@ -291,7 +263,7 @@ private fun Server(state: AccountState) {
   }
 }
 
-/** Addresses and versions read from left to right everywhere. */
+/** The application build identifier reads left to right. */
 @Composable
 private fun Fact(label: String, value: String) {
   FlowRow(Modifier.fillMaxWidth().padding(vertical = 6.dp).semantics(mergeDescendants = true) { }, Arrangement.SpaceBetween) {

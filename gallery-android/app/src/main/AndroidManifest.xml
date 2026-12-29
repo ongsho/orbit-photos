@@ -128,7 +128,7 @@
         <category android:name="android.intent.category.BROWSABLE" />
         <data android:scheme="https" />
         <data android:host="${orbitHost}" />
-        <data android:path="/" />
+        <!-- Keep the public landing page in the browser, including the sign-in footer link. -->
         <data android:pathPrefix="/albums/" />
         <data android:pathPrefix="/people/" />
         <data android:path="/memory" />

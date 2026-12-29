@@ -382,7 +382,7 @@ private class BackupWork(private val graph: AppGraph, private val core: AppCore,
       }
       Fix.TryNow -> tryNow()
       Fix.Update -> activity.view(de.opennoodle.gallery.feature.shell.account.AccountLink.Releases.url)
-      Fix.ServerStorage -> core.connection.link.value?.let { activity.view(it.address.trimEnd('/') + "/user-settings") }
+      Fix.ServerStorage -> activity.view(BuildConfig.ORBIT_URL + "/account/storage")
       Fix.Understood -> graph.scope.launch { core.background.interruptionSeen() }
     }
   }

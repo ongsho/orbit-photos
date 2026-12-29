@@ -19,25 +19,38 @@ data class AccountUser(
   val quotaUsageInBytes: Long? = null,
 )
 
-/** `GET /server/storage`. The server has written the numbers out. */
+/** The signed-in account's Orbit plan. A missing response never implies unlimited space. */
 @Serializable
-data class ServerStorage(val diskUse: String = "", val diskSize: String = "", val diskUsagePercentage: Double = 0.0)
+data class OrbitPlan(val code: String, val name: String)
 
 @Serializable
-data class AccountFacts(val user: AccountUser? = null, val storage: ServerStorage? = null) {
-  /** The user's quota, or else the server's disk (`app_bar_dialog.dart`). */
+data class OrbitStorage(val usedBytes: Long, val limitBytes: Long)
+
+@Serializable
+data class OrbitEntitlements(val plan: OrbitPlan, val storage: OrbitStorage)
+
+@Serializable
+data class AccountFacts(val user: AccountUser? = null, val storage: OrbitEntitlements? = null) {
   val usage: Usage?
-    get() {
-      val quota = user?.quotaSizeInBytes ?: 0
-      if (quota > 0) {
-        val used = user?.quotaUsageInBytes ?: 0
-        return Usage(formatBytes(used), formatBytes(quota), used.toFloat() / quota)
-      }
-      return storage?.takeIf { it.diskSize.isNotEmpty() }?.let { Usage(it.diskUse, it.diskSize, (it.diskUsagePercentage / 100).toFloat()) }
+    get() = storage?.let {
+      val (used, limit) = it.storage
+      if (used < 0 || limit < 0) return null
+      Usage(cloudSize(used), cloudSize(limit), if (limit == 0L) 0f else used.toFloat() / limit, it.plan.name)
     }
 }
 
-data class Usage(val used: String, val total: String, private val part: Float) {
+private fun cloudSize(bytes: Long): String {
+  val scale = when {
+    bytes == 0L || bytes >= 1_000_000_000L -> 9
+    bytes >= 1_000_000L -> 6
+    bytes >= 1_000L -> 3
+    else -> 0
+  }
+  val value = java.math.BigDecimal.valueOf(bytes, scale).setScale(2, java.math.RoundingMode.DOWN).stripTrailingZeros()
+  return value.toPlainString() + when (scale) { 9 -> " GB"; 6 -> " MB"; 3 -> " KB"; else -> " B" }
+}
+
+data class Usage(val used: String, val total: String, private val part: Float, val plan: String = "") {
   /** More than everything is a full bar. */
   val fraction: Float get() = if (part.isNaN()) 0f else part.coerceIn(0f, 1f)
 }
