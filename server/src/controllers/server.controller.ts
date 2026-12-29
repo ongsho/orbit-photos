@@ -59,11 +59,12 @@ export class ServerController {
   @Authenticated({ permission: Permission.ServerStorage })
   @Endpoint({
     summary: 'Get storage',
-    description: 'Retrieve the current storage utilization information of the server.',
+    description: "Retrieve the authenticated account's cloud usage and plan limit.",
     history: new HistoryBuilder().added('v1').beta('v1').stable('v2'),
   })
-  getStorage(): Promise<ServerStorageResponseDto> {
-    return this.service.getStorage();
+  @Header('Cache-Control', 'private, no-store')
+  getStorage(@Auth() auth: AuthDto): Promise<ServerStorageResponseDto> {
+    return this.service.getStorage(auth.user.id);
   }
 
   @Get('ping')

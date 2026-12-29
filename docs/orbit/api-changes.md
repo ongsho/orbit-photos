@@ -23,3 +23,9 @@ Use short-lived single-use verification links. Keep secrets out of access logs b
 The public registration form collects a name, address and consent first. Users choose and confirm a password after proving access to the mailbox. Reopening /register and resubmitting replaces the previous link. The server stores a digest for 30 minutes. Rate limits apply to email and client IP. Existing /auth/login, /auth/register (administrator setup), /user-settings and /photos remain in place.
 
 The first version denies shared-link uploads and unreserved server imports. Read permissions remain in the existing access layer. Orbit endpoints still need generated SDK and OpenAPI review.
+
+## Account storage
+
+Android reads the authenticated `GET /api/orbit/entitlements` response when the account opens. It shows the plan name, committed bytes and limit in decimal units. The per-account cache uses a new key so an upgrade cannot display a previously cached host disk. Cached data is for display only. Backup authorization still requires a fresh server check.
+
+The legacy `GET /api/server/storage` response keeps its existing field names for older clients and both web sidebar layouts. Its values describe only the authenticated account, including for admins. Available bytes exclude pending reservations. A zero limit means no upload allowance. The usage meter stays at zero for that limit, even when a previous paid subscription has left stored data. Usage above a downgraded limit is shown in full with the meter capped at 100%.

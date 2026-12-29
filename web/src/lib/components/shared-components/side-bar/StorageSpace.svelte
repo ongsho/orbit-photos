@@ -2,61 +2,58 @@
   import { authManager } from '#lib/managers/auth-manager.svelte.ts';
   import { createQuery } from '#lib/queries/client.ts';
   import { getStorageQuery } from '#lib/queries/server-info.query.ts';
-  import { locale } from '#lib/stores/preferences.store.ts';
-  import { getByteUnitString } from '#lib/utils/byte-units.ts';
-  import { LoadingSpinner, Meter } from '@immich/ui';
+  import { Icon, LoadingSpinner, Meter } from '@immich/ui';
+  import { mdiCloudOutline } from '@mdi/js';
   import { t } from 'svelte-i18n';
 
-  const hasQuota = $derived(authManager.user.quotaSizeInBytes !== null);
-  const showServerStorage = $derived(!hasQuota && authManager.user.isAdmin);
-  const isUnlimited = $derived(!hasQuota && !authManager.user.isAdmin);
-
-  const query = createQuery(() => ({ ...getStorageQuery(), enabled: showServerStorage }));
-  const serverInfo = $derived(query.data);
-
-  const usedBytes = $derived((showServerStorage ? serverInfo?.diskUseRaw : authManager.user.quotaUsageInBytes) ?? 0);
-  const availableBytes = $derived(
-    (showServerStorage ? serverInfo?.diskSizeRaw : authManager.user.quotaSizeInBytes) ?? 0,
+  let { compact = false }: { compact?: boolean } = $props();
+  const query = createQuery(() => {
+    const options = getStorageQuery();
+    return {
+      ...options,
+      queryKey: [...options.queryKey, authManager.user.id],
+      refetchOnWindowFocus: 'always' as const,
+    };
+  });
+  const storage = $derived(query.data);
+  const used = $derived(storage?.diskUseRaw ?? 0);
+  const capacity = $derived(storage?.diskSizeRaw ?? 0);
+  const label = $derived(
+    storage ? $t('storage_usage', { values: { used: storage.diskUse, available: storage.diskSize } }) : $t('storage'),
   );
-
   const thresholds = [
     { from: 0.8, className: 'bg-warning' },
     { from: 0.95, className: 'bg-danger' },
   ];
-
-  const getUsageLabel = (maxPrecision?: number) => {
-    const used = getByteUnitString(usedBytes, $locale, maxPrecision);
-    if (isUnlimited) {
-      return $t('storage_usage_unlimited', { values: { used } });
-    }
-
-    return $t('storage_usage', {
-      values: { used, available: getByteUnitString(availableBytes, $locale, maxPrecision) },
-    });
-  };
 </script>
 
-<div class="min-w-52 bg-light-100 p-4 text-sm" title={getUsageLabel(3)}>
-  {#if isUnlimited}
-    <div class="flex flex-col gap-2 leading-6">
-      <span class="font-medium text-immich-dark-gray dark:text-white">{$t('storage')}</span>
-      <div class="flex items-center justify-between">
-        <span class="text-gray-500 dark:text-gray-300">{getUsageLabel()}</span>
-        <span class="text-xl leading-none" aria-label={$t('unlimited')}>∞</span>
-      </div>
-    </div>
-  {:else if showServerStorage && !serverInfo}
-    <p class="mb-4 font-medium text-immich-dark-gray dark:text-white">{$t('storage')}</p>
-    <LoadingSpinner />
-  {:else}
-    <Meter
-      size="tiny"
-      class="bg-light-200"
-      containerClass="gap-2 leading-6"
-      label={$t('storage')}
-      valueLabel={getUsageLabel()}
-      value={usedBytes / availableBytes}
-      {thresholds}
-    />
-  {/if}
-</div>
+{#if compact}
+  <div
+    data-testid="rail-storage"
+    class="mt-auto mb-6 flex justify-center py-2"
+    data-used={used}
+    data-available={capacity}
+    title={label}
+  >
+    <Icon icon={mdiCloudOutline} size="1.375em" aria-label={$t('storage')} />
+  </div>
+{:else}
+  <div class="min-w-52 bg-light-100 p-4 text-sm" title={label}>
+    {#if storage}
+      <Meter
+        size="tiny"
+        class="bg-light-200"
+        containerClass="gap-2 leading-6"
+        label={$t('storage')}
+        valueLabel={label}
+        value={capacity > 0 ? Math.min(1, used / capacity) : 0}
+        {thresholds}
+      />
+    {:else}
+      <p class="mb-4 font-medium text-immich-dark-gray dark:text-white">{$t('storage')}</p>
+      {#if query.isPending}<LoadingSpinner />{:else}<button type="button" onclick={() => query.refetch()}>
+          {$t('retry')}
+        </button>{/if}
+    {/if}
+  </div>
+{/if}

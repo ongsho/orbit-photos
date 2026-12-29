@@ -33,6 +33,25 @@ describe(ServerController.name, () => {
     ctx.reset();
   });
 
+  it('uses the signed-in user for storage even if another owner is requested', async () => {
+    const auth = factory.auth();
+    ctx.authenticate.mockResolvedValue(auth);
+    serverService.getStorage.mockResolvedValue({
+      diskSize: '0 GB',
+      diskUse: '0 GB',
+      diskAvailable: '0 GB',
+      diskSizeRaw: 0,
+      diskUseRaw: 0,
+      diskAvailableRaw: 0,
+      diskUsagePercentage: 0,
+    });
+
+    const { status, headers } = await request(ctx.getHttpServer()).get('/server/storage?owner=other');
+    expect(status).toBe(200);
+    expect(headers['cache-control']).toContain('no-store');
+    expect(serverService.getStorage).toHaveBeenCalledWith(auth.user.id);
+  });
+
   describe('GET /server/version', () => {
     it('passes the client headers to the service and varies the response on them', async () => {
       versionService.getVersion.mockReturnValue({ major: 3, minor: 3, patch: 1, prerelease: null, featureLevel: 1 });
