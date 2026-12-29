@@ -29,3 +29,9 @@ The first version denies shared-link uploads and unreserved server imports. Read
 Android reads the authenticated `GET /api/orbit/entitlements` response when the account opens. It shows the plan name, committed bytes and limit in decimal units. The per-account cache uses a new key so an upgrade cannot display a previously cached host disk. Cached data is for display only. Backup authorization still requires a fresh server check.
 
 The legacy `GET /api/server/storage` response keeps its existing field names for older clients and both web sidebar layouts. Its values describe only the authenticated account, including for admins. Available bytes exclude pending reservations. A zero limit means no upload allowance. The usage meter stays at zero for that limit, even when a previous paid subscription has left stored data. Usage above a downgraded limit is shown in full with the meter capped at 100%.
+
+## Profile and administrator quota projection
+
+The authenticated profile, profile update and administrator user responses now expose the effective plan in `orbitPlan` and pending bytes in `orbitReservedBytes`. Their legacy `quotaSizeInBytes` and `quotaUsageInBytes` values come from the same subscription and committed reservations as the storage meter. The user table's raw quota is unchanged. Admin lists fetch the relevant IDs in one query. Public user search and share profiles do not include this projection. A client paired with an older server should show an unavailable plan until it sees the new fields.
+
+Administrator user creation and editing no longer submit a separate GiB quota. Use the paid plan editor for capacity and the existing settlement flow for verified payments. The server statistics quota column now uses the owner's effective capacity. Raw media statistics remain separate from billable usage. See [object storage](object-storage.md) for preview and migration checks.

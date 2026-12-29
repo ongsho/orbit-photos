@@ -7,6 +7,7 @@
   import UserAvatar from '#lib/components/shared-components/UserAvatar.svelte';
   import DeviceCard from '#lib/components/user-settings-page/DeviceCard.svelte';
   import Skeleton from '#lib/elements/Skeleton.svelte';
+  import OrbitQuota from '#lib/gallery/OrbitQuota.svelte';
   import { createPreloadedQuery, createQuery } from '#lib/queries/client.ts';
   import {
     getUserAdminQuery,
@@ -30,17 +31,14 @@
     Heading,
     Icon,
     MenuItemType,
-    Meter,
     Stack,
     Text,
-    getByteUnitString,
   } from '@immich/ui';
   import {
     mdiAccountOutline,
     mdiCameraIris,
     mdiChartPie,
     mdiChartPieOutline,
-    mdiCheckCircle,
     mdiCloudUploadOutline,
     mdiDevices,
     mdiFeatureSearchOutline,
@@ -68,7 +66,6 @@
   const userSessions = $derived(queries.sessions.data ?? []);
   const heatmap = $derived(queries.heatmap.data);
   const usedBytes = $derived(user.quotaUsageInBytes ?? 0);
-  const availableBytes = $derived(user.quotaSizeInBytes ?? 0);
   const TiB = 1024 ** 4;
   const [statsUsage, statsUsageUnit] = $derived(getBytesWithUnit(usedBytes, usedBytes > TiB ? 2 : 0));
 
@@ -77,11 +74,6 @@
   let updatedAtDate = $derived(new Date(user.updatedAt));
   let userCreatedAtDateAndTime = $derived(createDateFormatter(editedLocale).formatDateTime(createAtDate));
   let userUpdatedAtDateAndTime = $derived(createDateFormatter(editedLocale).formatDateTime(updatedAtDate));
-
-  const storageUsageThresholds = [
-    { from: 0.8, className: 'bg-warning' },
-    { from: 0.95, className: 'bg-danger' },
-  ];
 
   const { ResetPassword, ResetPinCode, Update, Delete, Restore } = $derived(getUserAdminActions($t, user));
 
@@ -168,27 +160,7 @@
         </AdminCard>
 
         <AdminCard icon={mdiChartPieOutline} title={$t('storage_quota')}>
-          {#if user.quotaSizeInBytes !== null && user.quotaSizeInBytes >= 0}
-            <Meter
-              size="small"
-              class="bg-gray-200 dark:bg-gray-700"
-              containerClass="p-4 gap-4 bg-gray-100 dark:bg-gray-800 rounded-lg leading-6"
-              label={$t('storage')}
-              valueLabel={$t('storage_usage', {
-                values: {
-                  used: getByteUnitString(usedBytes, $locale, 2),
-                  available: getByteUnitString(availableBytes, $locale, 2),
-                },
-              })}
-              value={usedBytes / availableBytes}
-              thresholds={storageUsageThresholds}
-            />
-          {:else}
-            <Text class="flex items-center gap-1">
-              <Icon icon={mdiCheckCircle} size="1.25rem" class="text-success" />
-              {$t('unlimited')}
-            </Text>
-          {/if}
+          <OrbitQuota {user} detail />
         </AdminCard>
 
         <AdminCard icon={mdiDevices} title={$t('authorized_devices')}>

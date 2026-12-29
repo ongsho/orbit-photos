@@ -1,5 +1,6 @@
 <script lang="ts">
   import ServerStatisticsCard from '#lib/components/server-statistics/ServerStatisticsCard.svelte';
+  import OrbitQuota from '#lib/gallery/OrbitQuota.svelte';
   import { createPreloadedQuery, createQuery } from '#lib/queries/client.ts';
   import { getServerStatisticsQuery } from '#lib/queries/server-info.query.ts';
   import { searchUsersAdminQuery } from '#lib/queries/user-admin.query.ts';
@@ -139,23 +140,7 @@
                 {userStats.videos.toLocaleString($locale)} (<FormatBytes bytes={userStats.usageVideos} precision={0} />)
               </TableCell>
               <TableCell class="w-1/4">
-                <FormatBytes bytes={userStats.usage} precision={0} />
-                {#if userStats.quotaSizeInBytes !== null}
-                  / <FormatBytes bytes={userStats.quotaSizeInBytes} precision={0} />
-                {/if}
-                <span class="text-primary">
-                  {#if userStats.quotaSizeInBytes !== null && userStats.quotaSizeInBytes >= 0}
-                    ({(userStats.quotaSizeInBytes === 0
-                      ? 1
-                      : userStats.usage / userStats.quotaSizeInBytes
-                    ).toLocaleString($locale, {
-                      style: 'percent',
-                      maximumFractionDigits: 0,
-                    })})
-                  {:else}
-                    ({$t('unlimited')})
-                  {/if}
-                </span>
+                <OrbitQuota {user} />
               </TableCell>
             {:else}
               {@render placeholder()}

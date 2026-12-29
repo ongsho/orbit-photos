@@ -61,6 +61,12 @@ describe.skipIf(!process.env.ORBIT_TEST_SOCKET)('Orbit transactional gates', () 
     expect(await repo.settle(owner, owner, 'valid', 'lite', 1, 2500, 'BDT')).toBe(true);
     expect(await repo.settle(owner, owner, 'valid', 'lite', 1, 2500, 'BDT')).toBe(false);
     expect(await repo.receipts(owner)).toHaveLength(1);
+    const other = randomUUID();
+    await sql`INSERT INTO "user" VALUES(${other})`.execute(db);
+    const limits = await repo.quotaMap([other, owner]);
+    expect(limits.get(other)).toMatchObject({ orbitPlan: 'Free', quotaSizeInBytes: 0 });
+    expect(limits.get(owner)).toMatchObject({ orbitPlan: 'Lite', quotaSizeInBytes: 10_000_000_000 });
+    await sql`DELETE FROM "user" WHERE id=${other}`.execute(db);
     const before = (await repo.access(owner)).expires!;
     const live = { ...testOrder, id: randomUUID(), mode: 'live' };
     await repo.begin(live);

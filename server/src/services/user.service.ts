@@ -9,8 +9,9 @@ import { LicenseKeyDto, LicenseResponseDto } from 'src/dtos/license.dto.js';
 import { OnboardingDto, OnboardingResponseDto } from 'src/dtos/onboarding.dto.js';
 import { UserPreferencesResponseDto, UserPreferencesUpdateDto, mapPreferences } from 'src/dtos/user-preferences.dto.js';
 import { CreateProfileImageResponseDto } from 'src/dtos/user-profile.dto.js';
-import { UserAdminResponseDto, UserResponseDto, UserUpdateMeDto, mapUser, mapUserAdmin } from 'src/dtos/user.dto.js';
+import { UserAdminResponseDto, UserResponseDto, UserUpdateMeDto, mapUser } from 'src/dtos/user.dto.js';
 import { CacheControl, JobName, JobStatus, QueueName, StorageFolder, UserMetadataKey } from 'src/enum.js';
+import { orbitUser } from 'src/gallery/utils/orbit-user.js';
 import { getDeletableUserS3Prefixes } from 'src/gallery/utils/storage-usage.js';
 import { getPasswordUpdate } from 'src/gallery/utils/update-me-password.js';
 import type { ArgOf } from 'src/repositories/event.repository.js';
@@ -52,7 +53,7 @@ export class UserService extends BaseService {
       throw new BadRequestException('User not found');
     }
 
-    return mapUserAdmin(user);
+    return orbitUser(this.galleryRepositories.orbitRepository, user);
   }
 
   getCalendarHeatmap(auth: AuthDto, dto: CalendarHeatmapDto): Promise<CalendarHeatmapResponseDto> {
@@ -78,7 +79,7 @@ export class UserService extends BaseService {
     const updatedUser = await this.userRepository.update(user.id, update);
     this.sendProfileUpdate(user.id);
 
-    return mapUserAdmin(updatedUser);
+    return orbitUser(this.galleryRepositories.orbitRepository, updatedUser);
   }
 
   async getMyPreferences(auth: AuthDto): Promise<UserPreferencesResponseDto> {

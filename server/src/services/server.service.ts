@@ -196,6 +196,7 @@ export class ServerService extends BaseService {
 
   async getStatistics(): Promise<ServerStatsResponseDto> {
     const userStats: UserStatsQueryResponse[] = await this.userRepository.getUserStats();
+    const quotas = await this.galleryRepositories.orbitRepository.quotaMap(userStats.map((user) => user.userId));
     const serverStats = new ServerStatsResponseDto();
     serverStats.photos ??= 0;
     serverStats.videos ??= 0;
@@ -213,7 +214,7 @@ export class ServerService extends BaseService {
       usage.usage = user.usage;
       usage.usagePhotos = user.usagePhotos;
       usage.usageVideos = user.usageVideos;
-      usage.quotaSizeInBytes = user.quotaSizeInBytes;
+      usage.quotaSizeInBytes = quotas.get(user.userId)?.quotaSizeInBytes ?? 0;
 
       serverStats.photos += usage.photos;
       serverStats.videos += usage.videos;

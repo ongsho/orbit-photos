@@ -1,17 +1,15 @@
 <script lang="ts">
   import AdminPageLayout from '#lib/components/layouts/AdminPageLayout.svelte';
+  import OrbitQuota from '#lib/gallery/OrbitQuota.svelte';
   import { createPreloadedQuery } from '#lib/queries/client.ts';
   import { searchUsersAdminQuery } from '#lib/queries/user-admin.query.ts';
   import { Route } from '#lib/route.ts';
   import { getUserAdminActions, getUserAdminsActions } from '#lib/services/user-admin.service.ts';
-  import { locale } from '#lib/stores/preferences.store.ts';
-  import { getByteUnitString } from '#lib/utils/byte-units.ts';
   import type { UserAdminResponseDto } from '@immich/sdk';
   import {
     CommandPaletteDefaultProvider,
     Container,
     ContextMenuButton,
-    Icon,
     Link,
     MenuItemType,
     Table,
@@ -21,7 +19,6 @@
     TableHeading,
     TableRow,
   } from '@immich/ui';
-  import { mdiInfinity } from '@mdi/js';
   import type { Snippet } from 'svelte';
   import { t } from 'svelte-i18n';
   import type { LayoutData } from './$types';
@@ -59,7 +56,7 @@
       <TableHeader>
         <TableHeading class={classes.column1}>{$t('name')}</TableHeading>
         <TableHeading class={classes.column2}>{$t('email')}</TableHeading>
-        <TableHeading class={classes.column3}>{$t('has_quota')}</TableHeading>
+        <TableHeading class={classes.column3}>{$t('storage_quota')}</TableHeading>
       </TableHeader>
 
       <TableBody>
@@ -70,13 +67,7 @@
             </TableCell>
             <TableCell class={classes.column2}>{user.email}</TableCell>
             <TableCell class={classes.column3}>
-              <div class="container mx-auto flex flex-wrap justify-center">
-                {#if user.quotaSizeInBytes !== null && user.quotaSizeInBytes >= 0}
-                  {getByteUnitString(user.quotaSizeInBytes, $locale)}
-                {:else}
-                  <Icon icon={mdiInfinity} size="16" />
-                {/if}
-              </div>
+              <OrbitQuota {user} />
             </TableCell>
             <TableCell class={classes.column4}>
               <ContextMenuButton color="primary" aria-label={$t('open')} items={getActionsForUser(user)} />
