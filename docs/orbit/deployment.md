@@ -23,3 +23,13 @@ Run `bash scripts/orbit-test.sh` on Linux with pnpm dependencies and Docker. It 
 ## Original object inventory
 
 Set ORBIT_RECONCILE_S3=true to compare the upload/ and library/ prefixes with asset and asset_file paths during the stale upload sweep. The scan reads both listings into memory and logs missing, unmatched and size-mismatch counts. Schedule it only after sizing the worker for the expected bucket inventory. Recheck differences when moves have finished. The scan does not delete B2 objects. Detached pending reservations older than 24 hours are removed only when both upstream transfer and asset records are absent. Report and investigate any attached reservation left behind by a crashed worker.
+
+## Hosted Orbit preview
+
+The deployed Compose overrides use `APP_DOMAIN=storage.devxbd.com` and `APP_URL=https://storage.devxbd.com`. Preserve these overrides during redeployment. The generic example remains configurable. The existing photos.devxbd.com site serves a separate application.
+
+The public route runs through Cloudflare and the server1 Nginx virtual host. Certbot uses the HTTP webroot challenge and reloads Nginx after renewal. Keep the challenge path available over HTTP when redirecting other requests to HTTPS.
+
+Server1 verifies the server2 Docker proxy over TLS using the storage hostname and a pinned origin certificate. Before 2029-12-28, add the replacement public certificate to the proxy trust bundle alongside the current one, reload server1, rotate the server2 origin certificate and key, then verify HTTPS before retiring the old trust entry. Keep the origin private key on server2. Public certificate renewal does not rotate the origin certificate.
+
+Check the redirect with `curl -I http://storage.devxbd.com/`. Verify `curl -fsS https://storage.devxbd.com/api/server/ping` returns pong and confirm the public URL in `/api/orbit/plans`. Open the home page and sign-in form in a clean browser session.
