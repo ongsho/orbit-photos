@@ -1,11 +1,12 @@
 <script lang="ts">
   import { amountMinor, decimal, money, type Plan } from '#lib/gallery/orbit-plan.ts';
+  import { orbitLanguage } from '#lib/gallery/orbit/language.svelte.ts';
   import { Route } from '#lib/route.ts';
   import { Button } from '@immich/ui';
   import { onMount } from 'svelte';
 
-  let bn = $state(false),
-    busy = $state(false),
+  const bn = $derived(orbitLanguage.bn);
+  let busy = $state(false),
     message = $state(''),
     failed = $state(false);
   let catalog = $state<{
@@ -45,7 +46,6 @@
     }
   }
   onMount(() => {
-    bn = localStorage.getItem('orbit-language') === 'bn';
     void refresh();
     void fetch('/api/server/features', { cache: 'no-store' })
       .then(async (r) => {
@@ -140,13 +140,7 @@
   <header>
     <a href={Route.orbitAccount()}>← {t('Account', 'অ্যাকাউন্ট')}</a>
     <a href={Route.systemSettings()}>{t('System settings', 'সিস্টেম সেটিংস')}</a>
-    <button
-      type="button"
-      onclick={() => {
-        bn = !bn;
-        localStorage.setItem('orbit-language', bn ? 'bn' : 'en');
-      }}
-    >
+    <button type="button" onclick={() => orbitLanguage.toggle()}>
       {bn ? 'English' : 'বাংলা'}
     </button>
   </header>

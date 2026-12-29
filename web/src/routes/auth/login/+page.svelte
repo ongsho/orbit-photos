@@ -1,5 +1,6 @@
 <script lang="ts">
   import AuthPageLayout from '#lib/components/layouts/AuthPageLayout.svelte';
+  import { orbitLanguage } from '#lib/gallery/orbit/language.svelte.ts';
   import { eventManager } from '#lib/managers/event-manager.svelte.ts';
   import { loginMutation } from '#lib/queries/auth.query.ts';
   import { MutationCancelledError, createMutation, createPreloadedQuery } from '#lib/queries/client.ts';
@@ -25,7 +26,7 @@
 
   let { data }: Props = $props();
 
-  let bn = $state(false);
+  const bn = $derived(orbitLanguage.bn);
   let email = $state('');
   let password = $state('');
   let oauthError = $state('');
@@ -95,7 +96,6 @@
   };
 
   onMount(async () => {
-    bn = localStorage.getItem('orbit-language') === 'bn';
     if (!publicConfig.oauth.enabled) {
       oauthLoading = false;
       return;
@@ -149,7 +149,7 @@
   </div>
 {/snippet}
 
-<AuthPageLayout withBackdrop={false} title={bn ? 'লগইন' : data.meta.title}>
+<AuthPageLayout title={bn ? 'লগইন' : data.meta.title}>
   <Stack gap={4}>
     {#if publicConfig.server.loginPageMessage}
       <Alert color="primary" class="mb-6">
@@ -222,10 +222,9 @@
     {#if !publicConfig.passwordLogin.enabled && !passkeyEnabled && !publicConfig.oauth.enabled}
       <Alert color="warning" title={$t('login_has_been_disabled')} />
     {/if}
-    <div class="flex flex-wrap justify-between gap-3 text-sm font-semibold">
-      <a href="/register">{bn ? 'অ্যাকাউন্ট খুলুন' : 'Create an account'}</a>
-      <a href="/forgot-password">{bn ? 'পাসওয়ার্ড ভুলে গেছেন?' : 'Forgot password?'}</a>
+    <div class="flex flex-wrap justify-between gap-3">
+      <a class="link" href="/register">{bn ? 'অ্যাকাউন্ট খুলুন' : 'Create an account'}</a>
+      <a class="link" href="/forgot-password">{bn ? 'পাসওয়ার্ড ভুলে গেছেন?' : 'Forgot password?'}</a>
     </div>
-    <div class="text-center"><a class="underline" href="/">Orbit Photos</a></div>
   </Stack>
 </AuthPageLayout>

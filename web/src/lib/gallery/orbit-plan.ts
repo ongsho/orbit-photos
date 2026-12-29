@@ -32,7 +32,7 @@ export function meter({ usedBytes, reservedBytes, limitBytes }: Rights['storage'
   return { used, pending };
 }
 export function amountMinor(input: string, digits = 2) {
-  const [whole, part = ''] = input.split('.');
+  const [whole, part = ''] = input.split('.', 2);
   if (!/^\d+(\.\d+)?$/.test(input) || part.length > digits) return;
   const n = Number(whole + part.padEnd(digits, '0'));
   if (Number.isSafeInteger(n) && n > 0) return n;
@@ -41,4 +41,23 @@ export function decimal(input: number | string, digits = 2) {
   const v = String(input).padStart(digits + 1, '0');
   const part = v.slice(-digits).replace(/0+$/, '');
   return v.slice(0, -digits) + (part ? '.' + part : '');
+}
+/** A price for display, such as ৳39 or ৳৩৯. Amounts arrive as integer minor units. */
+export function priceLabel({ amount, currency }: Pick<Plan, 'amount' | 'currency'>, bn = false) {
+  const value = Number(amount) / 100;
+  const digits = Number.isSafeInteger(value) ? 0 : 2;
+  const symbol = new Intl.NumberFormat('en', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' })
+    .formatToParts(0)
+    .find((part) => part.type === 'currency')?.value;
+  // bn-BD puts the symbol last, but prices in Bangladesh are written ৳৩৯.
+  return symbol + new Intl.NumberFormat(bn ? 'bn-BD' : 'en', { minimumFractionDigits: digits }).format(value);
+}
+export function gigabytes(bytes: number, bn = false, maximumFractionDigits = 3) {
+  return new Intl.NumberFormat(bn ? 'bn-BD' : 'en', { maximumFractionDigits }).format(bytes / 1e9) + ' GB';
+}
+/** The smallest paid plan of a term that holds `bytes`. */
+export function smallestFit(plans: Plan[], bytes: number, months = 1) {
+  return plans
+    .filter((plan) => plan.upload && plan.months === months && plan.capacity >= bytes)
+    .sort((a, b) => a.capacity - b.capacity)[0] as Plan | undefined;
 }

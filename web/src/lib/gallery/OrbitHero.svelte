@@ -1,425 +1,885 @@
 <script lang="ts">
-  import {
-    mdiArrowExpand,
-    mdiArrowRight,
-    mdiChevronLeft,
-    mdiChevronRight,
-    mdiClose,
-    mdiCloudCheckOutline,
-    mdiImageMultipleOutline,
-    mdiTuneVariant,
-  } from '@mdi/js';
+  import { prefersReducedMotion } from '#lib/gallery/motion/tokens.ts';
+  import { mdiArrowLeft, mdiCheck, mdiMagnify } from '@mdi/js';
+  import { onMount } from 'svelte';
+  import { gigabytes } from './orbit-plan.ts';
+  import { arc, blend, ease, mixColor, segment } from './orbit/film.ts';
+  import { prints, sampleAlbums } from './orbit/samples.ts';
 
   let { bn, signedIn, canRegister }: { bn: boolean; signedIn: boolean; canRegister: boolean } = $props();
   const t = (en: string, bd: string) => (bn ? bd : en);
-  const photos = $derived([
-    ['lake', t('A cabin on a mountain lake', 'পাহাড়ি হ্রদের ধারে একটি ঘর')],
-    ['dog', t('Golden retriever', 'গোল্ডেন রিট্রিভার')],
-    ['sun', t('Sunrise over the hills', 'পাহাড়ের ওপরে সূর্যোদয়')],
-    ['sea', t('Waves on a sandy beach', 'সৈকতের ঢেউ')],
+
+  /** The first prints belong to the albums that get picked. They fly to the cloud, then to the laptop. */
+  const PICKED = 8;
+  const PRINT = 132;
+  const PHONE = { width: 296, height: 612, cell: 91, gap: 3, top: 92 };
+  const LAPTOP = { width: 624, height: 372, cell: 132, gap: 4, columns: 4, top: 74 };
+  const pickedBytes = sampleAlbums[0].bytes + sampleAlbums[1].bytes;
+
+  const chapters = $derived([
+    {
+      title: t('Your phone’s photos, kept in orbit.', 'ফোনের সব ছবি, আপনার কক্ষপথে।'),
+      text: t(
+        'Orbit is a free Android gallery that works offline. Add storage when there are albums you want backed up.',
+        'Orbit একটি ফ্রি অ্যান্ড্রয়েড গ্যালারি, ইন্টারনেট ছাড়াও চলে। কোনো অ্যালবামের ব্যাকআপ রাখতে চাইলে তখন স্টোরেজ নিন।',
+      ),
+    },
+    {
+      title: t('They all land in one gallery.', 'সব এসে বসে এক গ্যালারিতে।'),
+      text: t(
+        'Browse by date or album, with or without internet. This part is free.',
+        'তারিখ বা অ্যালবাম ধরে দেখুন, ইন্টারনেট থাকুক বা না থাকুক। এটুকু ফ্রি।',
+      ),
+    },
+    {
+      title: t('You pick the albums.', 'অ্যালবাম বাছবেন আপনি।'),
+      text: t(
+        'Camera on, screenshots off. Nothing uploads until you say so.',
+        'ক্যামেরা চালু, স্ক্রিনশট বন্ধ। আপনি না বলা পর্যন্ত কিছুই আপলোড হয় না।',
+      ),
+    },
+    {
+      title: t('Only those lift off.', 'শুধু সেগুলোই উড়াল দেয়।'),
+      text: t(
+        'With a storage plan, the albums you picked are copied to your cloud. The originals stay on the phone.',
+        'স্টোরেজ প্ল্যান থাকলে বাছাই করা অ্যালবামের কপি ক্লাউডে যায়। মূল ছবি ফোনেই থাকে।',
+      ),
+    },
+    {
+      title: t('Open them in any browser.', 'যেকোনো ব্রাউজারে খুলুন।'),
+      text: t(
+        'Sign in on a computer and your backed up photos are there.',
+        'কম্পিউটারে লগইন করলেই ব্যাকআপ নেওয়া ছবিগুলো পাবেন।',
+      ),
+    },
   ]);
-  const steps = $derived([
-    [
-      mdiImageMultipleOutline,
-      t('Browse for free', 'বিনামূল্যে দেখুন'),
-      t(
-        'Sign in on Android and choose which photos and videos your gallery can show.',
-        'অ্যান্ড্রয়েডে লগইন করে গ্যালারিতে কোন ছবি ও ভিডিও দেখাবেন বেছে নিন।',
-      ),
-    ],
-    [
-      mdiTuneVariant,
-      t('Choose your albums', 'অ্যালবাম বেছে নিন'),
-      t(
-        'Browse by date or album, even offline. Your photos stay on your phone until you choose backup.',
-        'অফলাইনেও তারিখ বা অ্যালবাম ধরে দেখুন। ব্যাকআপ চালু করার আগ পর্যন্ত ছবি ফোনেই থাকে।',
-      ),
-    ],
-    [
-      mdiCloudCheckOutline,
-      t('Turn on backup', 'ব্যাকআপ চালু করুন'),
-      t(
-        'With a paid plan, select albums for automatic backup. You decide when uploads start.',
-        'পেইড প্ল্যানে স্বয়ংক্রিয় ব্যাকআপের জন্য অ্যালবাম বাছুন। কখন আপলোড শুরু হবে তা আপনার সিদ্ধান্ত।',
-      ),
-    ],
-  ]);
-  let viewer: HTMLDialogElement;
-  let active = $state(0);
-  function move(n: number) {
-    active = (active + n + photos.length) % photos.length;
-  }
+  /** Where each chapter starts on the 0 to 1 scroll line. */
+  const starts = [0, 0.15, 0.36, 0.55, 0.8];
+
+  let film: HTMLElement;
+  let stage: HTMLElement;
+  let still = $state(false);
+
+  onMount(() => {
+    const root = film.closest<HTMLElement>('.orbit-ui');
+    const find = (name: string) => stage.querySelector<HTMLElement>(`[data-part="${CSS.escape(name)}"]`)!;
+    const phone = find('phone');
+    const screens = find('screens');
+    const planet = find('planet');
+    const laptop = find('laptop');
+    const rings = [find('ring-back'), find('ring-front')];
+    const stars = find('stars');
+    const amount = find('amount');
+    const cover = find('cover');
+    const moon = film.querySelector<SVGElement>('[data-part="moon"]')!;
+    const cards = [...stage.querySelectorAll<HTMLElement>('.print')];
+    const cells = [...stage.querySelectorAll<HTMLElement>('.cell')];
+    const slots = [...stage.querySelectorAll<HTMLElement>('.slot')];
+    const switches = [...stage.querySelectorAll<HTMLElement>('.switch')];
+    const copies = [...film.querySelectorAll<HTMLElement>('.chapter')];
+
+    still = prefersReducedMotion();
+    let width = 0,
+      height = 0,
+      unit = 1,
+      narrow = false,
+      target = 0,
+      p = 0,
+      frame = 0,
+      last = 0,
+      seen = true,
+      tiltX = 0,
+      tiltY = 0;
+    const pointer = { x: 0, y: 0 };
+
+    const measure = () => {
+      width = stage.clientWidth;
+      height = stage.clientHeight;
+      narrow = width <= 900;
+      unit = narrow ? Math.min(width / 580, (height * 0.58) / 640) : Math.min(height / 860, width / 1420, 1.25);
+      target = progress();
+    };
+    const progress = () => {
+      const box = film.getBoundingClientRect();
+      return Math.min(1, Math.max(0, -box.top / Math.max(1, box.height - height)));
+    };
+
+    const place = (node: HTMLElement, x: number, y: number, scale: number, rest = '') => {
+      node.style.transform = `translate(-50%, -50%) translate(${x * unit}px, ${y * unit}px) ${rest} scale(${scale * unit})`;
+    };
+
+    function draw(now: number) {
+      const time = still ? 0 : now / 1000;
+      const night = ease(segment(p, 0.515, 0.555)) * (1 - ease(segment(p, 0.765, 0.8)));
+      const lift = ease(segment(p, 0.54, 0.62));
+      const land = ease(segment(p, 0.77, 0.86));
+
+      // Phone: tilted while the photos circle it, flat before the first one lands.
+      const flat = ease(segment(p, 0.06, 0.15));
+      const phoneX = blend(blend(0, narrow ? -150 : -235, lift), narrow ? -205 : -300, land);
+      const phoneY = blend(blend(0, 60, lift), narrow ? 150 : 135, land);
+      const phoneScale = blend(blend(1, 0.8, lift), 0.56, land);
+      const bob = Math.sin(time * 1.1) * 7 * (1 - flat);
+      place(
+        phone,
+        phoneX,
+        phoneY + bob,
+        phoneScale,
+        `perspective(1500px) rotateX(${tiltY * -5}deg) rotateY(${tiltX * 7 - 16 * (1 - flat)}deg) rotate(${5 * (1 - flat)}deg)`,
+      );
+      phone.style.zIndex = land > 0.5 ? '40' : '20';
+      screens.style.transform = `translateX(${-50 * ease(segment(p, 0.35, 0.4))}%)`;
+      for (const [i, node] of switches.entries()) {
+        node.classList.toggle('on', i < 2 && p > 0.43 + i * 0.045);
+      }
+
+      // The first orbit, around the phone.
+      const spin = time * 0.22 + p * 9;
+      const wide = narrow ? 292 : 390;
+      const deep = narrow ? 100 : 128;
+      const slant = -0.34;
+      for (const ring of rings) {
+        ring.style.transform = `translate(-50%, -50%) rotate(${slant}rad) scale(${(wide / 400) * unit}, ${(deep / 128) * unit})`;
+        ring.style.opacity = String(1 - ease(segment(p, 0.17, 0.3)));
+      }
+
+      // Orbit's planet: the cloud.
+      const planetX = blend(narrow ? 135 : 215, narrow ? 190 : 330, land);
+      const planetY = blend(blend(-620, -40, lift), narrow ? -255 : -300, land);
+      const planetScale = blend(blend(0.5, 1, lift), 0.42, land);
+      place(planet, planetX, planetY + Math.sin(time * 0.9) * 6, planetScale);
+      planet.style.opacity = String(ease(segment(p, 0.53, 0.57)));
+      stars.style.opacity = String(night);
+      amount.style.opacity = String(1 - ease(segment(p, 0.76, 0.8)));
+      cover.style.opacity = String(1 - ease(segment(p, 0.1, 0.16)));
+
+      const rise = ease(segment(p, 0.78, 0.87));
+      const laptopX = narrow ? 0 : 30;
+      const laptopY = blend(760, narrow ? 20 : 10, rise);
+      const laptopScale = narrow ? 0.78 : 0.96;
+      place(laptop, laptopX, laptopY, laptopScale);
+
+      let arrived = 0;
+      for (const [i, card] of cards.entries()) {
+        const angle = (i / cards.length) * Math.PI * 2 + spin;
+        const depth = Math.sin(angle);
+        const flatX = Math.cos(angle) * wide;
+        const flatY = depth * deep;
+        let x = flatX * Math.cos(slant) - flatY * Math.sin(slant);
+        let y = flatX * Math.sin(slant) + flatY * Math.cos(slant);
+        let scale = 0.62 + 0.34 * ((depth + 1) / 2);
+        let turn = Math.sin(i * 2.4) * 9;
+        let layer = depth > 0 ? 30 : 10;
+        let opacity = 1;
+
+        // Into the phone's grid.
+        const landing = ease(segment(p, 0.15 + i * 0.0085, 0.23 + i * 0.0085));
+        if (landing > 0) {
+          const column = i % 3;
+          const row = Math.floor(i / 3);
+          const step = PHONE.cell + PHONE.gap;
+          const toX = phoneX + (column - 1) * step * phoneScale;
+          const toY = phoneY + (PHONE.top + row * step + PHONE.cell / 2 - PHONE.height / 2) * phoneScale;
+          x = blend(x, toX, landing);
+          y = blend(y, toY, landing) - arc(landing) * 70;
+          scale = blend(scale, (PHONE.cell / PRINT) * phoneScale, landing);
+          turn = blend(turn, 0, landing);
+          layer = landing > 0.15 ? 30 : layer;
+        }
+        const inPhone = landing >= 1;
+        cells[i].style.opacity = inPhone ? '1' : '0';
+        opacity = inPhone ? 0 : 1;
+
+        // Out to the planet, where the picked ones keep circling.
+        if (i < PICKED) {
+          const flying = ease(segment(p, 0.585 + i * 0.012, 0.665 + i * 0.012));
+          if (flying > 0) {
+            const around = (i / PICKED) * Math.PI * 2 + time * 0.35 + p * 6;
+            const near = Math.sin(around);
+            const orbitX = Math.cos(around) * 218 * planetScale;
+            const orbitY = near * 74 * planetScale;
+            const lean = -0.5;
+            const cloudX = planetX + orbitX * Math.cos(lean) - orbitY * Math.sin(lean);
+            const cloudY = planetY + orbitX * Math.sin(lean) + orbitY * Math.cos(lean);
+            const fromX = phoneX + 20;
+            const fromY = phoneY + (-120 + (i % 2) * 78) * phoneScale;
+            x = blend(fromX, cloudX, flying);
+            y = blend(fromY, cloudY, flying) - arc(flying) * 170;
+            scale = blend(0.3, (0.42 + near * 0.08) * planetScale, flying) + arc(flying) * 0.38;
+            turn = arc(flying) * (i % 2 ? 26 : -26);
+            layer = flying < 1 || near > 0 ? 32 : 18;
+            opacity = Math.min(1, flying * 9);
+            arrived += flying;
+          }
+          const opening = ease(segment(p, 0.83 + i * 0.009, 0.9 + i * 0.009));
+          if (opening > 0) {
+            const step = LAPTOP.cell + LAPTOP.gap;
+            const column = i % LAPTOP.columns;
+            const row = Math.floor(i / LAPTOP.columns);
+            const toX = laptopX + (column - (LAPTOP.columns - 1) / 2) * step * laptopScale;
+            const toY = laptopY + (LAPTOP.top + row * step + LAPTOP.cell / 2 - LAPTOP.height / 2) * laptopScale;
+            x = blend(x, toX, opening);
+            y = blend(y, toY, opening) - arc(opening) * 60;
+            scale = blend(scale, (LAPTOP.cell / PRINT) * laptopScale, opening);
+            turn = blend(turn, 0, opening);
+            layer = 32;
+            opacity = opening >= 1 ? 0 : 1;
+          }
+          slots[i].style.opacity = opening >= 1 ? '1' : '0';
+        }
+
+        card.style.opacity = String(opacity);
+        card.style.zIndex = String(layer);
+        place(card, x + tiltX * (layer > 20 ? 12 : -8), y + tiltY * (layer > 20 ? 8 : -6), scale, `rotate(${turn}deg)`);
+      }
+      amount.textContent = gigabytes((pickedBytes * arrived) / PICKED, bn, 1);
+
+      for (const [i, copy] of copies.entries()) {
+        const enter = i === 0 ? 1 : ease(segment(p, starts[i], starts[i] + 0.035));
+        const leave = i === copies.length - 1 ? 0 : ease(segment(p, starts[i + 1] - 0.035, starts[i + 1]));
+        const visible = enter * (1 - leave);
+        copy.style.opacity = String(visible);
+        copy.style.visibility = visible < 0.01 ? 'hidden' : 'visible';
+        copy.style.setProperty('--shift', String((1 - enter) * 46 - leave * 46));
+      }
+      moon.style.transform = `rotate(${p * 360}deg)`;
+
+      root?.style.setProperty('--sky', night > 0 ? mixColor(night) : '');
+      root?.style.setProperty('--night', String(night));
+      root?.classList.toggle('night', night > 0.5);
+    }
+
+    const loop = (now: number) => {
+      p += (target - p) * (1 - Math.exp((-Math.min(now - last, 100) / 1000) * 7));
+      last = now;
+      if (Math.abs(target - p) < 0.0002) {
+        p = target;
+      }
+      tiltX += (pointer.x - tiltX) * 0.06;
+      tiltY += (pointer.y - tiltY) * 0.06;
+      draw(now);
+      frame = seen && !still ? requestAnimationFrame(loop) : 0;
+    };
+    const start = () => {
+      if (!frame && seen && !still) {
+        frame = requestAnimationFrame(loop);
+      }
+    };
+    const onscroll = () => {
+      target = still ? 0 : progress();
+      start();
+    };
+    const onpointer = (event: PointerEvent) => {
+      if (event.pointerType === 'mouse') {
+        pointer.x = event.clientX / width - 0.5;
+        pointer.y = event.clientY / height - 0.5;
+      }
+    };
+    const sizes = new ResizeObserver(() => {
+      measure();
+      draw(performance.now());
+    });
+    const sight = new IntersectionObserver(([entry]) => {
+      seen = entry.isIntersecting;
+      if (!seen) {
+        // The rest of the page always gets the ordinary background back.
+        root?.style.removeProperty('--sky');
+        root?.classList.remove('night');
+      }
+      start();
+    });
+
+    measure();
+    p = target = still ? 0 : progress();
+    draw(performance.now());
+    sizes.observe(stage);
+    sight.observe(film);
+    addEventListener('scroll', onscroll, { passive: true });
+    addEventListener('pointermove', onpointer, { passive: true });
+    start();
+    return () => {
+      cancelAnimationFrame(frame);
+      sizes.disconnect();
+      sight.disconnect();
+      removeEventListener('scroll', onscroll);
+      removeEventListener('pointermove', onpointer);
+      root?.style.removeProperty('--sky');
+      root?.classList.remove('night');
+    };
+  });
+
+  const starField = Array.from({ length: 90 }, (_, i) => {
+    const x = (i * 61.803) % 100;
+    const y = (i * 37.17) % 100;
+    return `radial-gradient(circle at ${x}% ${y}%, rgb(255 255 255 / ${0.35 + (i % 5) * 0.13}) ${i % 7 === 0 ? 1.4 : 0.8}px, transparent ${i % 7 === 0 ? 2 : 1.3}px)`;
+  }).join(',');
 </script>
 
-{#snippet icon(path: string, size = 22)}
+{#snippet icon(path: string, size: number)}
   <svg width={size} height={size} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d={path} /></svg>
 {/snippet}
-<section class="hero">
-  <div class="intro">
-    <div class="kicker">
-      {@render icon(mdiImageMultipleOutline, 19)}{t(
-        'Android gallery · Cloud backup',
-        'অ্যান্ড্রয়েড গ্যালারি · ক্লাউড ব্যাকআপ',
-      )}
-    </div>
-    <h1>
-      {t('All your photos in one place.', 'সব ছবি এক জায়গায়।')}
-      <span>{t('You choose what to back up.', 'ব্যাকআপ নিন আপনার পছন্দমতো।')}</span>
-    </h1>
-    <p>
-      {t(
-        'Browse photos and videos on your phone for free, even offline. Add a storage plan to back up the albums you choose.',
-        'অফলাইনেও বিনামূল্যে ফোনের ছবি ও ভিডিও দেখুন। পছন্দের অ্যালবাম ব্যাকআপ নিতে স্টোরেজ প্ল্যান বেছে নিন।',
-      )}
-    </p>
-    <div class="actions">
-      <a class="primary" href={signedIn ? '/photos' : canRegister ? '/register' : '/auth/login'}>
-        {signedIn
-          ? t('My photos', 'আমার ছবি')
-          : canRegister
-            ? t('Create an account', 'অ্যাকাউন্ট খুলুন')
-            : t('Sign in', 'লগইন')}{@render icon(mdiArrowRight, 18)}
-      </a>
-      <a href="#plans">{t('View plans', 'প্ল্যান দেখুন')}</a>
-    </div>
-  </div>
-  <div class="camera" role="group" aria-label={t('Sample gallery', 'নমুনা গ্যালারি')}>
-    <button class="lens" type="button" onclick={() => viewer.showModal()} aria-label={t('Enlarge photo', 'ছবি বড় করুন')}>
-      <svg class="dial" aria-hidden="true" viewBox="0 0 400 400">
-        {#each ['#ffbb36', '#f15946', '#9860fe', '#488cff', '#79c964'] as color, i (color)}
-          <circle
-            cx="200"
-            cy="200"
-            r="195"
-            fill="none"
-            stroke={color}
-            stroke-width="2.5"
-            stroke-linecap="round"
-            pathLength="360"
-            stroke-dasharray="55 305"
-            transform={'rotate(' + (i * 72 - 152) + ' 200 200)'}
-          />
-        {/each}
-        {#each Array(120) as _, i (i)}
-          <path
-            d={i % 10 === 0 ? 'M200 13v10' : i % 5 === 0 ? 'M200 15v6' : 'M200 16v3'}
-            stroke={i % 10 === 0 ? '#b9c1ca' : '#626975'}
-            transform={'rotate(' + i * 3 + ' 200 200)'}
-          />
-        {/each}
-        <path d="M196 25h8l-4 6z" fill="white" transform={'rotate(' + active * 90 + ' 200 200)'} />
-      </svg>
-      <img src={'/orbit-preview/' + photos[active][0] + '.webp'} alt={photos[active][1]} fetchpriority="high" />
-      <span class="expand">{@render icon(mdiArrowExpand, 19)}</span>
-    </button>
-    <div class="strip">
-      <button type="button" aria-label={t('Previous preview', 'আগের নমুনা')} onclick={() => move(-1)}>
-        {@render icon(mdiChevronLeft)}
-      </button>
-      {#each photos as photo, i (photo[0])}
-        <button
-          class="thumb"
-          type="button"
-          aria-pressed={active === i}
-          onclick={() => {
-            active = i;
-            viewer.showModal();
-          }}
-        >
-          <img src={'/orbit-preview/' + photo[0] + '.webp'} alt={photo[1]} />
-        </button>
+
+<section class="film" class:still bind:this={film}>
+  <div class="pin">
+    <div class="copy">
+      {#each chapters as chapter, i (i)}
+        <div class="chapter" class:first={i === 0}>
+          {#if i === 0}
+            <h1>{chapter.title}</h1>
+          {:else}
+            <h2>{chapter.title}</h2>
+          {/if}
+          <p>{chapter.text}</p>
+          {#if i === 0}
+            <div class="actions">
+              <a class="btn solid" href={signedIn ? '/photos' : canRegister ? '/register' : '/auth/login'}>
+                {signedIn
+                  ? t('Open my photos', 'আমার ছবি খুলুন')
+                  : canRegister
+                    ? t('Create an account', 'অ্যাকাউন্ট খুলুন')
+                    : t('Sign in', 'লগইন')}
+              </a>
+              <a class="btn" href="#plans">{t('See plans', 'প্ল্যান দেখুন')}</a>
+            </div>
+          {/if}
+        </div>
       {/each}
-      <button type="button" aria-label={t('Next preview', 'পরের নমুনা')} onclick={() => move(1)}>
-        {@render icon(mdiChevronRight)}
-      </button>
     </div>
+
+    <div class="stage" bind:this={stage} aria-hidden="true">
+      <div class="stars" data-part="stars" style:background-image={starField}></div>
+
+      <svg class="path back" data-part="ring-back" viewBox="-420 -148 840 296" width="840" height="296">
+        <path d="M-400 0A400 128 0 0 1 400 0" />
+      </svg>
+      <svg class="path front" data-part="ring-front" viewBox="-420 -148 840 296" width="840" height="296">
+        <path d="M-400 0A400 128 0 0 0 400 0" />
+      </svg>
+
+      <div class="phone" data-part="phone">
+        <div class="glass">
+          <div class="screens" data-part="screens">
+            <div class="screen">
+              <div class="bar"><b>{t('Photos', 'ছবি')}</b>{@render icon(mdiMagnify, 21)}</div>
+              <small>{t('December 2026', 'ডিসেম্বর ২০২৬')}</small>
+              <div class="cells">
+                {#each prints as print (print.id)}<img class="cell" src={print.src} alt="" />{/each}
+              </div>
+            </div>
+            <div class="screen">
+              <div class="bar">{@render icon(mdiArrowLeft, 21)}<b>{t('What to back up', 'কী ব্যাকআপ হবে')}</b></div>
+              {#each sampleAlbums as album (album.id)}
+                <div class="album">
+                  <img src={album.cover} alt="" />
+                  <span>{t(album.en, album.bn)}<small>{gigabytes(album.bytes, bn)}</small></span>
+                  <i class="switch">{@render icon(mdiCheck, 15)}</i>
+                </div>
+              {/each}
+              <div class="summary">
+                <span>
+                  {t('2 albums', '২টি অ্যালবাম')}<small>{gigabytes(pickedBytes, bn)}</small>
+                </span>
+                <b>{t('Done', 'হয়েছে')}</b>
+              </div>
+            </div>
+          </div>
+          <img class="cover" data-part="cover" src="/orbit-preview/dusk.webp" alt="" />
+        </div>
+      </div>
+
+      <div class="planet" data-part="planet">
+        <svg viewBox="-260 -170 520 340" width="520" height="340">
+          <g transform="rotate(-28.6)">
+            <path class="belt" d="M-218 0A218 74 0 0 1 218 0" />
+          </g>
+          <circle r="112" />
+          <g transform="rotate(-28.6)">
+            <path class="belt" d="M-218 0A218 74 0 0 0 218 0" />
+          </g>
+        </svg>
+        <strong data-part="amount"></strong>
+      </div>
+
+      <div class="laptop" data-part="laptop">
+        <div class="window">
+          <div class="address"><i></i><i></i><i></i><span>storage.devxbd.com/photos</span></div>
+          <div class="slots">
+            {#each prints.slice(0, PICKED) as print (print.id)}<img class="slot" src={print.src} alt="" />{/each}
+          </div>
+        </div>
+        <div class="deck"></div>
+      </div>
+
+      {#each prints as print, i (print.id)}
+        <img
+          class="print"
+          src={print.src}
+          alt=""
+          width={PRINT}
+          height={PRINT}
+          fetchpriority={i < 6 ? 'high' : 'auto'}
+        />
+      {/each}
+    </div>
+
+    <svg class="progress" viewBox="-32 -32 64 64" width="64" height="64" aria-hidden="true">
+      <circle r="24" class="track" />
+      <circle r="9" class="core" />
+      <g data-part="moon"><circle cy="-24" r="5" class="moon" /></g>
+    </svg>
   </div>
-</section>
-<dialog
-  bind:this={viewer}
-  aria-label={t('Sample gallery', 'নমুনা গ্যালারি')}
-  onkeydown={(e) => {
-    if (e.key === 'ArrowRight') move(1);
-    else if (e.key === 'ArrowLeft') move(-1);
-  }}
->
-  <img src={'/orbit-preview/' + photos[active][0] + '.webp'} alt={photos[active][1]} />
-  <button type="button" class="close" aria-label={t('Close', 'বন্ধ করুন')} onclick={() => viewer.close()}>
-    {@render icon(mdiClose)}
-  </button>
-  <button type="button" class="prev" aria-label={t('Previous', 'আগের ছবি')} onclick={() => move(-1)}>
-    {@render icon(mdiChevronLeft)}
-  </button>
-  <button type="button" class="next" aria-label={t('Next', 'পরের ছবি')} onclick={() => move(1)}>
-    {@render icon(mdiChevronRight)}
-  </button>
-</dialog>
-<section id="features" aria-label={t('How it works', 'যেভাবে কাজ করে')}>
-  {#each steps as step (step[0])}
-    <div>
-      <span>{@render icon(step[0], 26)}</span>
-      <h2>{step[1]}</h2>
-      <p>{step[2]}</p>
-    </div>
-  {/each}
 </section>
 
 <style>
-  .hero {
-    display: grid;
-    grid-template-columns: 46% 49%;
-    gap: 5%;
-    align-items: center;
-    min-height: min(860px, calc(100svh - 78px));
-    padding: clamp(4rem, 6vw, 7rem) 0;
-  }
-  .kicker,
-  .actions,
-  a,
-  button,
-  .strip,
-  .expand {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-  }
-  .kicker {
-    font-size: 0.92rem;
-    font-weight: 550;
-    color: var(--muted);
-    margin-bottom: 1.6rem;
-  }
-  .kicker :global(svg) {
-    color: var(--accent);
-  }
-  h1 {
-    font-size: clamp(3rem, 5.15vw, 5rem);
-    letter-spacing: -0.048em;
-    line-height: 1.015;
-    font-weight: 700;
-    text-wrap: balance;
-  }
-  h1 span {
-    display: block;
-    color: var(--secondary);
-  }
-  :lang(bn) h1 {
-    line-height: 1.24;
-    letter-spacing: 0;
-    font-size: clamp(2.55rem, 4.4vw, 4.4rem);
-  }
-  p {
-    color: var(--muted);
-    line-height: 1.7;
-  }
-  .intro p {
-    font-size: clamp(1.05rem, 1.32vw, 1.23rem);
-    max-width: 46ch;
-    margin: 1.7rem 0 2rem;
-  }
-  a {
-    padding: 0.72rem 1.25rem;
-    border-radius: 8px;
-    border: 1px solid var(--line);
-    font-weight: 600;
-    font-size: 0.97rem;
-  }
-  a:hover,
-  .strip button:hover {
-    background: var(--wash);
-  }
-  .primary {
-    background: var(--accent);
-    border-color: transparent;
-    color: var(--on-accent);
-  }
-  .primary:hover {
-    background: color-mix(in srgb, var(--accent) 88%, var(--ink));
-  }
-  .camera {
-    display: grid;
-    justify-items: center;
-    gap: 1.6rem;
-  }
-  button,
-  .expand {
-    cursor: pointer;
-    justify-content: center;
-  }
-  .lens {
+  .film {
     position: relative;
-    width: min(100%, 56vh, 540px);
-    aspect-ratio: 1;
-    border-radius: 50%;
-    background: #20242a;
-    box-shadow:
-      inset 0 0 0 3px #111419,
-      0 16px 26px -18px #121a2b66;
+    height: 720vh;
+    margin-top: calc(var(--head) * -1);
   }
-  .dial {
+  .pin {
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    overflow: clip;
+    background: var(--sky, var(--paper));
+    color: var(--ink);
+  }
+
+  .copy {
+    position: absolute;
+    inset: var(--head) auto 0 0;
+    z-index: 50;
+    width: min(43vw, 46rem);
+    padding-left: var(--edge);
+    pointer-events: none;
+  }
+  .chapter {
+    position: absolute;
+    top: 50%;
+    right: 0;
+    left: var(--edge);
+    translate: 0 calc(-50% + var(--shift, 0) * 1px);
+    pointer-events: auto;
+  }
+  .chapter:not(.first) {
+    opacity: 0;
+  }
+  .chapter :is(h1, h2) {
+    font-size: clamp(3rem, min(5.9vw, 11svh), 6.6rem);
+    font-stretch: 86%;
+    font-weight: 680;
+    letter-spacing: -0.03em;
+    line-height: 0.95;
+  }
+  :global([lang='bn']) .chapter :is(h1, h2) {
+    font-size: clamp(2.5rem, min(4.7vw, 8.6svh), 5.2rem);
+    letter-spacing: 0;
+    line-height: 1.2;
+  }
+  .chapter p {
+    max-width: 30rem;
+    margin-top: 1.4rem;
+    color: var(--muted);
+    font-size: clamp(1.1rem, 1.4vw, 1.35rem);
+  }
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.7rem;
+    margin-top: 1.9rem;
+  }
+
+  .stage {
+    position: absolute;
+    inset: 0;
+  }
+  .stars {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    /* Fainter behind the words. */
+    mask-image: linear-gradient(to right, rgb(0 0 0 / 0.3) 38%, #000 52%);
+  }
+  .stage > :not(.stars) {
+    position: absolute;
+    top: 53%;
+    left: 71%;
+    will-change: transform, opacity;
+  }
+  .path {
+    max-width: none;
+  }
+  .path.back {
+    z-index: 5;
+  }
+  .path.front {
+    z-index: 25;
+  }
+  .path path {
+    fill: none;
+    stroke: color-mix(in srgb, var(--accent) 34%, transparent);
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+  }
+
+  .print {
+    width: 132px;
+    max-width: none;
+    height: 132px;
+    border-radius: 12px;
+    box-shadow: 0 14px 30px -10px rgb(21 20 46 / 0.42);
+  }
+
+  .phone {
+    z-index: 20;
+    width: 296px;
+    height: 612px;
+    padding: 7px;
+    border-radius: 44px;
+    background: #15142e;
+    box-shadow:
+      inset 0 0 0 1.5px #56548f,
+      0 40px 70px -28px rgb(21 20 46 / 0.55);
+  }
+  .glass {
+    width: 100%;
+    height: 100%;
+    border-radius: 37px;
+    background: #fff;
+    color: #15142e;
+    overflow: hidden;
+  }
+  .glass {
+    position: relative;
+  }
+  .cover {
     position: absolute;
     inset: 0;
     width: 100%;
-  }
-  .lens img {
-    position: absolute;
-    inset: 9%;
-    width: 82%;
-    height: 82%;
-    border-radius: 50%;
-    box-shadow:
-      0 0 0 5px #111419,
-      0 0 0 6px #3e4348;
-  }
-  img {
+    height: 100%;
     object-fit: cover;
+    object-position: 64% 50%;
   }
-  .expand {
+  .summary {
     position: absolute;
-    bottom: 15%;
-    background: #111822b0;
-    color: white;
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
+    bottom: 14px;
+    left: calc(50% + 12px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 258px;
+    padding: 10px 10px 10px 16px;
+    border-radius: 20px;
+    background: #ececf5;
+    font-weight: 640;
+    line-height: 1.2;
+  }
+  .summary small {
+    display: block;
+    color: #58576f;
+    font-weight: 450;
+  }
+  .summary b {
+    padding: 10px 18px 8px;
+    border-radius: 20px;
+    background: #3331a1;
+    color: #fff;
+    font-weight: 600;
+  }
+  .screens {
+    position: relative;
+    display: flex;
+    width: 200%;
+    height: 100%;
+  }
+  .screen {
+    width: 50%;
+    height: 100%;
+  }
+  .bar {
+    display: flex;
+    align-items: center;
+    gap: 0.7rem;
+    height: 58px;
+    padding: 14px 18px 0;
+    font-size: 1.16rem;
+  }
+  .screen:first-child .bar {
+    justify-content: space-between;
+  }
+  .screen > small {
+    display: block;
+    height: 27px;
+    padding: 3px 18px;
+    color: #58576f;
+    font-size: 0.85rem;
+    line-height: 1.4;
+  }
+  .cells {
+    display: grid;
+    grid-template-columns: repeat(3, 91px);
+    gap: 3px;
+    justify-content: center;
+  }
+  .cell {
+    width: 91px;
+    height: 91px;
+    border-radius: 3px;
     opacity: 0;
   }
-  .lens:is(:hover, :focus-visible) .expand {
-    opacity: 1;
+  .album {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 9px 16px;
+    font-weight: 600;
+    line-height: 1.25;
   }
-  .strip {
-    gap: 6px;
+  .album:first-of-type {
+    margin-top: 16px;
   }
-  .strip button {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    color: var(--muted);
+  .album img {
+    width: 58px;
+    height: 58px;
+    border-radius: 12px;
+    object-fit: cover;
   }
-  .strip .thumb {
-    width: 56px;
-    border-radius: 8px;
+  .album span {
+    flex: 1;
+    font-size: 0.98rem;
+  }
+  .album small {
+    display: block;
+    color: #58576f;
+    font-weight: 450;
+  }
+  .switch {
+    display: flex;
+    width: 46px;
+    height: 27px;
     padding: 3px;
+    border-radius: 14px;
+    background: #cbcad8;
+    transition: background-color var(--motion-base);
   }
-  .thumb img {
-    width: 100%;
-    height: 100%;
-    border-radius: 5px;
-  }
-  .thumb[aria-pressed='true'] {
-    outline: 2px solid var(--accent);
-    outline-offset: -1px;
-  }
-  dialog button {
-    position: absolute;
-    right: 12px;
-    top: 12px;
-    width: 44px;
-    height: 44px;
+  .switch :global(svg) {
+    width: 21px;
+    height: 21px;
+    padding: 3px;
     border-radius: 50%;
-    background: #10151abf;
-    color: white;
+    background: #fff;
+    color: transparent;
+    transition:
+      translate var(--spring-snappy-duration) var(--spring-snappy),
+      color var(--motion-base);
   }
-  dialog {
-    margin: auto;
-    border-radius: 18px;
-    background: transparent;
-    max-width: 94vw;
+  .switch:global(.on) {
+    background: #3331a1;
   }
-  dialog::backdrop {
-    background: #080821de;
-  }
-  dialog img {
-    max-height: 85dvh;
-    max-width: 94vw;
-  }
-  .next,
-  .prev {
-    top: calc(50% - 20px);
-  }
-  .prev {
-    left: 12px;
-  }
-  #features {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 5%;
-    border-block: 1px solid var(--line);
-    padding: 3rem 0;
+  .switch:global(.on) :global(svg) {
+    translate: 19px 0;
+    color: #3331a1;
   }
 
-  #features span {
+  .planet {
+    z-index: 15;
+    display: grid;
+    place-items: center;
+    opacity: 0;
+  }
+  .planet svg {
+    grid-area: 1 / 1;
+    max-width: none;
+    overflow: visible;
+  }
+  .planet circle {
+    fill: color-mix(in srgb, #fff calc(var(--night, 0) * 100%), #3331a1);
+  }
+  .belt {
+    fill: none;
+    stroke: #8eecdf;
+    stroke-width: 7;
+    stroke-linecap: round;
+  }
+  .planet strong {
+    grid-area: 1 / 1;
+    z-index: 1;
+    margin-top: -46px;
+    color: #15142e;
+    font-size: 2.5rem;
+    font-stretch: 84%;
+    font-weight: 680;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+  }
+
+  .laptop {
+    z-index: 28;
+  }
+  .window {
+    width: 624px;
+    height: 372px;
+    border: 9px solid #15142e;
+    border-radius: 18px 18px 0 0;
+    background: #fff;
+    overflow: hidden;
+  }
+  .address {
     display: flex;
-    color: var(--accent);
+    align-items: center;
+    gap: 7px;
+    height: 44px;
+    padding: 0 14px;
+    background: #ececf5;
+    color: #58576f;
+    font-size: 0.9rem;
   }
-  #features h2 {
-    font-weight: 650;
-    letter-spacing: -0.025em;
-    font-size: 1.45rem;
-    margin: 1rem 0 0.45rem;
+  .address i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #c3c2d6;
   }
-  @media (max-width: 820px) {
-    .hero {
-      grid-template-columns: 1fr;
-      gap: 2.5rem;
-      min-height: auto;
-      padding: 3rem 0;
+  .address span {
+    flex: 1;
+    margin-left: 10px;
+    padding: 3px 14px 1px;
+    border-radius: 8px;
+    background: #fff;
+  }
+  .slots {
+    display: grid;
+    grid-template-columns: repeat(4, 132px);
+    gap: 4px;
+    justify-content: center;
+    padding-top: 21px;
+  }
+  .slot {
+    width: 132px;
+    height: 132px;
+    border-radius: 5px;
+    opacity: 0;
+  }
+  .deck {
+    width: 740px;
+    height: 20px;
+    margin: 0 -58px;
+    border-radius: 3px 3px 16px 16px;
+    background: linear-gradient(#34325f, #15142e);
+    box-shadow: 0 34px 44px -20px rgb(21 20 46 / 0.5);
+  }
+
+  .progress {
+    position: absolute;
+    right: var(--edge);
+    bottom: 1.6rem;
+    z-index: 50;
+  }
+  .progress .track {
+    fill: none;
+    stroke: color-mix(in srgb, var(--muted) 45%, transparent);
+    stroke-width: 1.5;
+  }
+  .progress .core {
+    fill: var(--accent);
+  }
+  .progress .moon {
+    fill: var(--mango);
+  }
+
+  @media (max-width: 900px) {
+    .copy {
+      inset: var(--head) 0 auto 0;
+      width: auto;
+      height: 38svh;
+      padding: 0;
     }
-    .intro {
-      max-width: 33rem;
-      margin: auto;
-      text-align: center;
+    .chapter {
+      top: 1.1rem;
+      right: var(--edge);
+      translate: 0 calc(var(--shift, 0) * 1px);
     }
-    h1 {
-      font-size: clamp(2.45rem, 9vw, 3.65rem);
+    .chapter :is(h1, h2) {
+      font-size: clamp(2.3rem, min(11.4vw, 6.2svh), 4.6rem);
     }
-    :lang(bn) h1 {
-      font-size: clamp(2rem, 8vw, 3rem);
+    :global([lang='bn']) .chapter :is(h1, h2) {
+      font-size: clamp(1.9rem, min(8.6vw, 4.8svh), 3.8rem);
     }
-    .kicker,
+    .chapter p {
+      margin-top: 0.8rem;
+      font-size: 1.05rem;
+      line-height: 1.45;
+    }
     .actions {
-      justify-content: center;
+      margin-top: 1rem;
     }
-    .kicker {
-      margin-bottom: 1rem;
-      font-size: 0.83rem;
+    .stars {
+      mask-image: linear-gradient(transparent 30%, #000 42%);
     }
-    .intro p {
-      margin: 1.2rem auto 1.4rem;
-      font-size: 1rem;
+    .stage > :not(.stars) {
+      top: 69%;
+      left: 50%;
     }
-    a {
-      font-size: 0.9rem;
-      padding: 0.65rem 0.8rem;
+    .progress {
+      right: 0.6rem;
+      bottom: 0.6rem;
+      width: 48px;
+      height: 48px;
     }
-    .camera {
-      gap: 1rem;
+  }
+
+  /* Reduced motion: the opening picture, then the same story as plain text. */
+  .still {
+    height: auto;
+    margin-top: 0;
+  }
+  .still .pin {
+    position: relative;
+    height: auto;
+  }
+  .still .stage {
+    height: calc(100svh - var(--head));
+  }
+  .still .copy {
+    position: static;
+    width: auto;
+    height: auto;
+    padding-right: var(--edge);
+    padding-bottom: 3rem;
+  }
+  .still .chapter {
+    position: relative;
+    top: auto;
+    left: auto;
+    max-width: 40rem;
+    translate: none;
+    opacity: 1 !important;
+    visibility: visible !important;
+  }
+  .still .chapter.first {
+    display: grid;
+    align-content: center;
+    width: 40%;
+    min-height: calc(100svh - var(--head));
+  }
+  .still .chapter:not(.first) {
+    padding-block: 1.6rem;
+  }
+  .still .chapter h2 {
+    font-size: 2.4rem;
+  }
+  .still .progress {
+    display: none;
+  }
+  @media (max-width: 900px) {
+    .still .chapter.first {
+      width: auto;
+      min-height: calc(100svh - var(--head));
+      align-content: start;
     }
-    .lens {
-      width: min(94%, 400px);
-    }
-    .strip {
-      gap: 3px;
-    }
-    .strip .thumb {
-      width: clamp(42px, 13vw, 56px);
-    }
-    #features {
-      grid-template-columns: 1fr;
-      gap: 1.6rem;
-      padding: 2rem 0;
-    }
-    #features div {
-      position: relative;
-      padding-left: 42px;
-    }
-    #features span {
-      position: absolute;
-      left: 0;
-      top: 6px;
-    }
-    #features h2 {
-      margin-top: 0;
+    .still .copy {
+      padding-left: var(--edge);
     }
   }
 </style>
