@@ -192,6 +192,14 @@ private fun SignedIn(
   activity: Activity,
   modifier: Modifier,
 ) {
+  val mediaPrompt = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+  LaunchedEffect(session.account) {
+    val prefs = activity.getSharedPreferences("orbit", 0)
+    if (!prefs.getBoolean("mediaAsked", false)) {
+      prefs.edit().putBoolean("mediaAsked", true).apply()
+      mediaPrompt.launch(mediaPermissions().toTypedArray())
+    }
+  }
   val link by core.connection.link.collectAsStateWithLifecycle()
   val facts by core.facts.state.collectAsStateWithLifecycle()
   // Not its progress, which would draw the shell anew with every few lines.
@@ -408,6 +416,12 @@ internal val APP_VERSIONS =
 private fun Connect(main: MainState, connect: ConnectModel, model: MainViewModel, core: AppCore, activity: Activity) {
   val offline by remember(core) { core.networkKind.map { it == NetworkKind.None } }.collectAsStateWithLifecycle(false)
   val state by connect.state.collectAsStateWithLifecycle()
+  LaunchedEffect(connect) {
+    if (state.step == Step.Address) {
+      connect.setAddress(BuildConfig.ORBIT_URL)
+      connect.find()
+    }
+  }
   OnBack(BackLayer.Page, state.step != Step.Address || state.question is Question.PlainHttp || state.question == Question.LocalNetwork) { connect.back() }
   // Sent to Android's settings, the user starts the search again when back.
   val askLocalNetwork = rememberLocalNetworkRequest(activity) { granted ->
@@ -417,7 +431,10 @@ private fun Connect(main: MainState, connect: ConnectModel, model: MainViewModel
   val actions = remember(connect, model, askLocalNetwork) {
     object : ConnectActions {
       override fun setAddress(text: String) = connect.setAddress(text)
-      override fun find() = connect.find()
+      override fun find() {
+        connect.setAddress(BuildConfig.ORBIT_URL)
+        connect.find()
+      }
       override fun setEmail(text: String) = connect.setEmail(text)
       override fun password(password: String) = connect.password(password)
       override fun oauth() = connect.oauth()

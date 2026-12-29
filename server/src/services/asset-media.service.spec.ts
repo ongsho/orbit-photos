@@ -577,7 +577,10 @@ describe(AssetMediaService.name, () => {
       expect(mocks.access.asset.checkOwnerAccess).toHaveBeenCalledWith(auth.user.id, new Set([motionAsset.id]), false);
       expect(mocks.asset.getById).toHaveBeenCalledWith(motionAsset.id);
       expect(mocks.asset.update).toHaveBeenCalledWith({ id: motionAsset.id, visibility: AssetVisibility.Hidden });
-      expect(mocks.asset.create).toHaveBeenCalledWith(expect.objectContaining({ livePhotoVideoId: motionAsset.id }));
+      expect(mocks.asset.create).toHaveBeenCalledWith(
+        expect.objectContaining({ livePhotoVideoId: motionAsset.id }),
+        fileStub.livePhotoStill.size,
+      );
     });
 
     it('should not link a live photo video that is not in the shared link', async () => {
@@ -1497,6 +1500,7 @@ describe(AssetMediaService.name, () => {
         expect.objectContaining({
           originalFileName: 'custom-name.jpeg',
         }),
+        file.size,
       );
     });
   });

@@ -183,12 +183,18 @@ internal class BackupServer(connection: ServerConnection, private val session: S
   }
 
   suspend fun room(): Room {
-    val me = call("GET", listOf("users", "me")).json() as? JsonObject ?: undecodable()
-    val quota = me.long("quotaSizeInBytes") ?: return Room(null)
-    return Room(quota - (me.long("quotaUsageInBytes") ?: 0))
+    val rights = call("GET", listOf("orbit", "entitlements")).json() as? JsonObject ?: undecodable()
+    val features = rights["features"] as? JsonObject
+    if (features?.boolean("cloudUpload") != true) return Room(0)
+    return Room((rights["storage"] as? JsonObject)?.long("availableBytes") ?: 0)
   }
 
   suspend fun upload(upload: UploadRequest): Sent {
+    try {
+      if ((room().left ?: 0) < upload.size) return Sent.Refused(Refusal.Quota, null)
+    } catch (error: AppException) {
+      return Sent.NotSent(error.error)
+    }
     val body = UploadBody(upload.fields, upload.name, upload.size, upload.sha1, upload.open, upload.isStillThere, upload.isWithdrawn, upload.onProgress)
     // The server looks it up before it reads the body, and Gallery compares it with the bytes that came.
     val request = newUpload().header("x-immich-checksum", upload.sha1.hex).header("Accept", "application/json").post(body).build()
@@ -221,8 +227,11 @@ internal class BackupServer(connection: ServerConnection, private val session: S
     }
   }
 
-  private suspend fun call(method: String, path: List<String>, body: JsonElement? = null): String =
-    transport.execute(ApiRequest(method, path, body = body?.toString()))
+  private suspend fun call(method: String, path: List<String>, body: JsonElement? = null): String {
+    // Includes duplicate probes and album names. Never send either on a failed entitlement lookup.
+    if (method != "GET" && (room().left ?: 0) <= 0) throw AppException(AppError.Forbidden)
+    return transport.execute(ApiRequest(method, path, body = body?.toString()))
+  }
 
   private fun ids(vararg ids: RemoteId) = JsonArray(ids.map { JsonPrimitive("$it") })
 

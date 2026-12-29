@@ -290,16 +290,11 @@ private fun Address(frame: ConnectFrame, state: ConnectState, actions: ConnectAc
     actions.find()
   }
   Column(Modifier.arrive(intro, 0)) {
-    Field(
-      state.address, actions::setAddress, tr(S.connect_server), Icons.Server, "address",
-      placeholder = tr(S.login_form_endpoint_hint), type = KeyboardType.Uri, action = ImeAction.Go, onAction = find,
-    )
     Problem(state, actions)
   }
   MainButton(tr(S.next), find, Modifier.arrive(intro, 1).heightIn(min = 56.dp).testTag("next"), state.busy == null, state.busy == Busy.Find, colors = Brand.button)
   FlowRow(Modifier.arrive(intro, 2).fillMaxWidth().padding(top = 8.dp), Arrangement.SpaceBetween) {
     QuietButton(tr(S.connect_more), "more-options", onClick = actions::openSettings)
-    QuietButton(tr(S.login_form_try_demo), "demo", enabled = state.busy == null && !frame.offline, onClick = actions::demo)
   }
   Text(
     "${tr(S.server_info_box_app_version)} ${frame.version}", Modifier.fillMaxWidth().padding(top = 8.dp).graphicsLayer { alpha = intro.version() }, color = colors.onSurface.copy(alpha = .35f),

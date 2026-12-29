@@ -331,7 +331,7 @@ export class BackendMediaServer {
   */
   async moveUploadToBackend(
     asset: { id: string; ownerId: string },
-    file: Pick<UploadFile, 'originalPath'>,
+    file: Pick<UploadFile, 'originalPath'> & { size?: number },
     sidecarFile?: Pick<UploadFile, 'originalPath'>,
   ) {
     const writeBackend = await this.getRemoteWriteBackend();
@@ -352,6 +352,10 @@ export class BackendMediaServer {
         contentType: mimeTypes.lookup(file.originalPath),
       });
       backendFiles.push(relativeKey);
+      const expected = file.size ?? (await this.deps.storageRepository.stat(file.originalPath)).size;
+      if ((await writeBackend.stat(relativeKey)).size !== expected) {
+        throw new Error('Stored object length mismatch');
+      }
       await assetRepository.update({ id: asset.id, originalPath: relativeKey });
       // Clean up the temp local file
       await jobRepository.queue({ name: JobName.FileDelete, data: { files: [file.originalPath] } });
@@ -392,8 +396,7 @@ export class BackendMediaServer {
 
   /**
   Resumable uploads (immich-34070) finish on disk in the upload folder, as multipart uploads do, but after the asset
-  row exists. Move them to the write backend the same way. A sidecar sits next to the file as `<path>.xmp`. A failed
-  move leaves the asset on disk, where it is still served, rather than failing an upload the client already finished.
+  row exists. A failed remote move must abort settlement so the client can retry.
   */
   async moveResumableUploadToBackend(asset: { id: string; ownerId: string }, path: string) {
     if (!(await this.getRemoteWriteBackend())) {
@@ -410,6 +413,7 @@ export class BackendMediaServer {
       );
     } catch (error: Error | any) {
       this.deps.logger.error(`Failed to move upload ${asset.id} to the storage backend: ${error}`, error?.stack);
+      throw error;
     }
   }
 

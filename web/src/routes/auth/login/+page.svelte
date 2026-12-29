@@ -218,5 +218,7 @@
     {#if !publicConfig.passwordLogin.enabled && !passkeyEnabled && !publicConfig.oauth.enabled}
       <Alert color="warning" title={$t('login_has_been_disabled')} />
     {/if}
+    <a href="/register">Create an account</a>
+    <a href="/forgot-password">Forgot password?</a>
   </Stack>
 </AuthPageLayout>

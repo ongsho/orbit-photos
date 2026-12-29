@@ -127,8 +127,7 @@
         <category android:name="android.intent.category.DEFAULT" />
         <category android:name="android.intent.category.BROWSABLE" />
         <data android:scheme="https" />
-        <data android:host="my.immich.app" />
-        <data android:host="my.noodle.gallery" />
+        <data android:host="${orbitHost}" />
         <data android:path="/" />
         <data android:pathPrefix="/albums/" />
         <data android:pathPrefix="/people/" />

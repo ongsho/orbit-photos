@@ -46,8 +46,8 @@ class BackupNotifications(private val context: Context, private val strings: Str
     val strings = strings()
     manager.createNotificationChannels(
       listOf(
-        NotificationChannel(CHANNEL_PROGRESS, strings.get(S.backup_channel_progress), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
-        NotificationChannel(CHANNEL_PROBLEMS, strings.get(S.backup_channel_problems), NotificationManager.IMPORTANCE_DEFAULT),
+        NotificationChannel(CHANNEL_PROGRESS, context.getString(R.string.app_name) + " · " + strings.get(S.backup_channel_progress), NotificationManager.IMPORTANCE_LOW).apply { setShowBadge(false) },
+        NotificationChannel(CHANNEL_PROBLEMS, context.getString(R.string.app_name) + " · " + strings.get(S.backup_channel_problems), NotificationManager.IMPORTANCE_DEFAULT),
       ),
     )
   }

@@ -71,6 +71,13 @@ export type ValidateRequest = {
 
 @Injectable()
 export class AuthService extends BaseService {
+  async requireCloudUpload(auth: AuthDto, method: string) {
+    const grant = await this.galleryRepositories.orbitRepository.access(auth.user.id);
+    if (auth.sharedLink || !grant?.upload || (method === 'POST' && Number(grant.used) >= Number(grant.capacity))) {
+      throw new ForbiddenException('Cloud upload unavailable');
+    }
+  }
+
   async login(dto: LoginCredentialDto, details: LoginDetails) {
     const config = await this.getConfig({ withCache: false });
     if (!config.passwordLogin.enabled) {

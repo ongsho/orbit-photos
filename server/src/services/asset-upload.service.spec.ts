@@ -65,6 +65,17 @@ describe(AssetUploadService.name, () => {
   });
 
   describe('onComplete', () => {
+    beforeEach(() => {
+      mocks.storage.stat.mockResolvedValue({ size: 42 } as import('node:fs').Stats);
+      mocks.assetUpload.get.mockResolvedValue({
+        size: 42,
+        path: 'photo.jpg',
+        checksum: Buffer.from('checksum'),
+        createdAt: new Date(),
+        fileModifiedAt: new Date(),
+      });
+    });
+
     it('should notify and queue metadata extraction only after the commit and utimes finish', async () => {
       const [assetId, albumId, motionAssetId] = [factory.uuid(), factory.uuid(), factory.uuid()];
       const userIds = [factory.uuid()];

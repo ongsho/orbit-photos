@@ -119,6 +119,12 @@ export class AuthGuard implements CanActivate {
       metadata: { adminRoute, sharedLinkRoute, permission, uri: request.path, method: request.method },
     });
 
+    if (
+      (permission === Permission.AssetUpload && !['DELETE', 'HEAD'].includes(request.method)) ||
+      permission === Permission.AssetCopy
+    ) {
+      await this.authService.requireCloudUpload(request.user, request.method);
+    }
     return true;
   }
 }

@@ -123,12 +123,12 @@ describe(BackendMediaServer.name, () => {
       expect(move).toHaveBeenCalledWith(asset, { originalPath: '/upload/asset-1.jpg' }, undefined);
     });
 
-    it('keeps the finished upload on disk when the move fails', async () => {
+    it('rejects settlement when the remote move fails', async () => {
       vi.spyOn(StorageService, 'getWriteBackend').mockReturnValue({ put: vi.fn() } as any);
       mocks.storage.checkFileExists.mockResolvedValue(false);
       vi.spyOn(sut, 'moveUploadToBackend').mockRejectedValue(new Error('S3 down'));
 
-      await expect(sut.moveResumableUploadToBackend(asset, '/upload/asset-1.jpg')).resolves.toBeUndefined();
+      await expect(sut.moveResumableUploadToBackend(asset, '/upload/asset-1.jpg')).rejects.toThrow('S3 down');
     });
   });
 });

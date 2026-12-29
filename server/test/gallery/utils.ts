@@ -11,6 +11,7 @@ import { GallerySyncRepository } from 'src/gallery/repositories/gallery-sync.rep
 import { ImageAdjustRepository } from 'src/gallery/repositories/image-adjust.repository.js';
 import { GalleryRepositories } from 'src/gallery/repositories/index.js';
 import { MemoryRuleAssetRepository } from 'src/gallery/repositories/memory-rule-asset.repository.js';
+import { OrbitRepository } from 'src/gallery/repositories/orbit.repository.js';
 import { PersonCoverRepository } from 'src/gallery/repositories/person-cover.repository.js';
 import { PetFaceRepository } from 'src/gallery/repositories/pet-face.repository.js';
 import { QueueMaintenanceRepository } from 'src/gallery/repositories/queue-maintenance.repository.js';
@@ -58,6 +59,7 @@ export type GalleryServiceOverrides = {
   faceSearch: FaceSearchRepository;
   gallerySync: GallerySyncRepository;
   videoTrim: VideoTrimRepository;
+  orbit: OrbitRepository;
   storageUsage: StorageUsageRepository;
   galleryDuplicate: GalleryDuplicateRepository;
   galleryAsset: GalleryAssetRepository;
@@ -96,6 +98,7 @@ export const getGalleryMocks = (loggerMock: { setContext: () => void }) => {
     gallerySync: automock(GallerySyncRepository),
     videoTrim: automock(VideoTrimRepository, { args: [undefined, loggerMock], strict: false }),
     imageAdjust: automock(ImageAdjustRepository, { strict: false }),
+    orbit: automock(OrbitRepository, { strict: false }),
     storageUsage: automock(StorageUsageRepository, { strict: false }),
     galleryDuplicate: automock(GalleryDuplicateRepository, { strict: false }),
     galleryAsset: automock(GalleryAssetRepository, { strict: false }),
@@ -108,6 +111,7 @@ export const getGalleryMocks = (loggerMock: { setContext: () => void }) => {
     personCover: automock(PersonCoverRepository, { strict: false }),
   };
 
+  mocks.orbit.commit.mockResolvedValue(true);
   mocks.galleryAsset.getOwnedManifestAssets.mockResolvedValue([]);
   mocks.galleryAsset.getExternalAssetIds.mockResolvedValue(new Set<string>());
   // Every space person read looks up the viewer's favorites.
@@ -148,6 +152,7 @@ export const newGalleryRepositories = (
     overrides.faceSearch || (mocks.faceSearch as As<FaceSearchRepository>),
     overrides.gallerySync || (mocks.gallerySync as As<GallerySyncRepository>),
     overrides.videoTrim || (mocks.videoTrim as As<VideoTrimRepository>),
+    overrides.orbit || (mocks.orbit as As<OrbitRepository>),
     overrides.storageUsage || (mocks.storageUsage as As<StorageUsageRepository>),
     overrides.galleryDuplicate || (mocks.galleryDuplicate as As<GalleryDuplicateRepository>),
     overrides.galleryAsset || (mocks.galleryAsset as As<GalleryAssetRepository>),

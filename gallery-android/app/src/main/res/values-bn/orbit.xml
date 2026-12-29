@@ -1,0 +1,6 @@
+<resources>
+  <string name="orbit_memories">আপনার স্মৃতি সুরক্ষিত রাখুন</string>
+  <string name="orbit_backup">ছবি ও ভিডিও স্বয়ংক্রিয়ভাবে ব্যাকআপ করতে স্টোরেজ প্ল্যান আপগ্রেড করুন। প্রস্তুত হলে অ্যালবাম বেছে নিয়ে ব্যাকআপ চালু করুন।</string>
+  <string name="orbit_unavailable">স্টোরেজের তথ্য পাওয়া যায়নি। স্থানীয় গ্যালারি ব্যবহার করতে পারবেন।</string>
+  <string name="orbit_back">ফিরে যান</string>
+</resources>

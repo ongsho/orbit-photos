@@ -1,0 +1,25 @@
+# HTTP contract
+
+Keep existing /api authentication, device sessions, media downloads and gallery routes. Orbit additions use /api/orbit. Public plans return integer minor units and bytes. Authenticated entitlements derive the owner from the session. Never accept a user ID, plan, admin role or quota on registration.
+
+The authenticated upload permission also covers bulk duplicate probes. A missing or expired grant must deny creation. A shared link cannot grant storage independently. Existing clients can keep reading authorized assets. Clients without entitlement support may see upload failures. New clients must skip backup when talking to a server without entitlement support.
+
+Use short-lived single-use verification links. Keep secrets out of access logs by using URL fragments. Registration must remain unavailable until initial setup is complete.
+
+## Implemented endpoints under /api/orbit
+
+| Method and path | Caller | Purpose |
+| --- | --- | --- |
+| GET plans | Public | Active prices, checkout availability, registration status and public brand fields |
+| POST email | Public after setup | Send or resend a single-use link. Supply purpose register, email, name and accepted=true, or purpose reset and email |
+| POST verify | Token holder | Supply token, password and confirm. Registration creates a non-admin via BaseService. Recovery replaces the password and revokes sessions |
+| GET entitlements | Account | Effective plan, expiration, reserved and used bytes, upload capability |
+| POST checkout | Same-origin session | Select provider, code and months. Phone and provider-specific address fields accompany the request. The server looks up the price |
+| GET or POST return/:id | Gateway or browser | Validate payment independently and redirect to history |
+| GET receipts | Account | Payments for the authenticated owner only |
+| PUT plans | Administrator with systemConfig.update | Change paid plan capacity, monthly rate and activation |
+| POST settle | Administrator with adminUser.update | Record an independently verified amount, currency, months, email, plan code and reference |
+
+The public registration form collects a name, address and consent first. Users choose and confirm a password after proving access to the mailbox. Reopening /register and resubmitting replaces the previous link. The server stores a digest for 30 minutes. Rate limits apply to email and client IP. Existing /auth/login, /auth/register (administrator setup), /user-settings and /photos remain in place.
+
+The first version denies shared-link uploads and unreserved server imports. Read permissions remain in the existing access layer. Orbit endpoints still need generated SDK and OpenAPI review.

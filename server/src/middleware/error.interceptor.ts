@@ -1,6 +1,7 @@
 import {
   CallHandler,
   ExecutionContext,
+  ForbiddenException,
   Injectable,
   InternalServerErrorException,
   NestInterceptor,
@@ -24,6 +25,9 @@ export class ErrorInterceptor implements NestInterceptor {
     return next.handle().pipe(
       catchError((error) =>
         throwError(() => {
+          if (error?.code === 'OP403') {
+            return new ForbiddenException('Cloud upload unavailable or insufficient storage');
+          }
           if (isHttpException(error)) {
             return error;
           }

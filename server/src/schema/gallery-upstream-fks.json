@@ -105,6 +105,8 @@
         "face_repair_decline_declinedBy_fkey",
         "face_repair_scan_requestedBy_fkey",
         "library_user_userId_fkey",
+        "orbit_reservation_owner_fkey",
+        "orbit_subscription_owner_fkey",
         "person_group_split_ownerId_fkey",
         "person_group_split_person_ownerId_fkey",
         "person_group_split_share_sharedById_fkey",

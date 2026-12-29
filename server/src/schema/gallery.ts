@@ -25,6 +25,7 @@ import { FaceRepairScanTable } from 'src/schema/tables/face-repair-scan.table.js
 import { LibraryAssetAuditTable } from 'src/schema/tables/library-asset-audit.table.js';
 import { LibraryAuditTable } from 'src/schema/tables/library-audit.table.js';
 import { LibraryUserTable } from 'src/schema/tables/library-user.table.js';
+import { OrbitReservationTable, OrbitSubscriptionTable } from 'src/schema/tables/orbit.table.js';
 import { PersonCoverTable } from 'src/schema/tables/person-cover.table.js';
 import { PersonGroupSplitPersonTable } from 'src/schema/tables/person-group-split-person.table.js';
 import { PersonGroupSplitShareTable } from 'src/schema/tables/person-group-split-share.table.js';
@@ -68,6 +69,8 @@ import { UserGroupTable } from 'src/schema/tables/user-group.table.js';
 
 // Gallery fork tables, spread into ImmichDatabase.tables and merged into DB by src/schema/index.ts.
 export const galleryTables = [
+  OrbitSubscriptionTable,
+  OrbitReservationTable,
   CleanupDayReviewTable,
   CleanupDecisionTable,
   AssetQualityTable,
@@ -148,6 +151,8 @@ export interface GalleryDB {
   asset_face_creator: AssetFaceCreatorTable;
   asset_favorite: AssetFavoriteTable;
   asset_favorite_audit: AssetFavoriteAuditTable;
+  orbit_reservation: OrbitReservationTable;
+  orbit_subscription: OrbitSubscriptionTable;
   asset_image_adjust: AssetImageAdjustTable;
   asset_spatial_scene: AssetSpatialSceneTable;
   asset_spatial_scene_offer: AssetSpatialSceneOfferTable;

@@ -24,10 +24,7 @@ export const load = (async ({ fetch }) => {
       redirect(307, Route.photos());
     }
 
-    if (serverConfig.isInitialized) {
-      // Redirect to login page if there exists an admin account (i.e. server is initialized)
-      redirect(307, Route.login());
-    }
+    if (serverConfig.isInitialized) return { orbit: true, meta: { title: 'Orbit Photos' } };
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
   } catch (redirectError: any) {
@@ -39,6 +36,7 @@ export const load = (async ({ fetch }) => {
   const $t = await getFormatter();
 
   return {
+    orbit: false,
     meta: {
       title: $t('welcome') + ' 🎉',
     },

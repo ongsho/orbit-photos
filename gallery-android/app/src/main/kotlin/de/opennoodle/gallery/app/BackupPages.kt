@@ -485,6 +485,7 @@ fun BackupDestination(route: Route, leave: () -> Unit, graph: AppGraph, core: Ap
   val work = rememberWork(graph, core, model, activity)
   when (route) {
     Route.Backup -> {
+      if (!OrbitBackupAccess(core, leave)) return
       val health by core.health.state.collectAsStateWithLifecycle()
       val speed by core.screens.speed.collectAsStateWithLifecycle(null)
       KeepScreenOn(situation.status?.uploading?.isNotEmpty() == true)

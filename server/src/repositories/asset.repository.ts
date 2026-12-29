@@ -546,8 +546,17 @@ export class AssetRepository {
     });
   }
 
-  create(asset: Insertable<AssetTable>) {
-    return this.db.insertInto('asset').values(asset).returningAll().executeTakeFirstOrThrow();
+  create(asset: Insertable<AssetTable>, bytes?: number) {
+    if (bytes === undefined) return this.db.insertInto('asset').values(asset).returningAll().executeTakeFirstOrThrow();
+    return this.db.transaction().execute(async (trx) => {
+      const id = asset.id ?? crypto.randomUUID();
+      await sql`INSERT INTO orbit_reservation(id,owner,bytes) VALUES(${id},${asset.ownerId},${bytes})`.execute(trx);
+      return trx
+        .insertInto('asset')
+        .values({ ...asset, id })
+        .returningAll()
+        .executeTakeFirstOrThrow();
+    });
   }
 
   @ChunkedArray({ chunkSize: 4000 })

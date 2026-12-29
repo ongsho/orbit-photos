@@ -17,6 +17,7 @@
 
 <UserPageLayout title={data.meta.title} actions={[KeyboardShortcuts]}>
   <Container size="medium" center>
+    <a href="/account">Orbit Photos · Storage and billing</a>
     <UserSettingsList />
   </Container>
 </UserPageLayout>
