@@ -29,16 +29,16 @@ Paths below are relative to `web/` unless they start with `server/` or `docs/`. 
 
 | User task | Start in | What to look for |
 | --- | --- | --- |
-| Change the homepage | `src/routes/+page.svelte`, `src/lib/gallery/OrbitHero.svelte` | Root renders Orbit. Hero owns the large headline, sign-in/register/photos CTA, interactive camera lens, thumbnails, dialog and three feature descriptions. |
-| Change the public shell | `src/lib/gallery/Orbit.svelte` | Shared header, links, language, pricing grid, FAQ, download, legal content, email forms and footer. Many route files render the same component. Check conditions based on `page.url.pathname`. |
-| Change branding | `static/orbit.svg`, `static/orbit-preview/`, `src/app.html`, `src/lib/components/shared-components/Logo.svelte` | Logo, four local sample WebPs, shell metadata and inherited logo component. Photo credits are in `docs/orbit/landing-images.md`. Check route titles as well as runtime config. |
+| Change the homepage | `src/routes/+page.svelte`, `src/lib/gallery/OrbitHero.svelte`, `OrbitScenes.svelte`, `OrbitAlbums.svelte` | Root renders Orbit. Hero owns the headline, the sign-in/register/photos CTA and the scroll film: five chapters pinned to one stage, driven by scroll progress with helpers in `orbit/film.ts`. Reduced motion gets a static version (`.still`). Scenes holds the map, memories and share-link animations. Albums holds the sample album picker and its storage gauge. Sample data is in `orbit/samples.ts`. |
+| Change the public shell | `src/lib/gallery/Orbit.svelte` | Shared header, links, language, FAQ, download and footer. Plans and checkout are in `OrbitPlans.svelte`, legal and source pages in `OrbitPages.svelte`, email forms in `OrbitAccess.svelte`, and the photo layout around sign-in in `OrbitAuthFrame.svelte`. The language choice lives in `orbit/language.svelte.ts`. Many route files render the same component. Check conditions based on `page.url.pathname`. |
+| Change branding | `static/orbit.svg`, `static/orbit-preview/`, `src/app.html`, `src/lib/components/shared-components/Logo.svelte` | Logo, local sample WebPs (square crops in `s/`), shell metadata and inherited logo component. Photo credits are in `docs/orbit/landing-images.md`. Check route titles as well as runtime config. |
 | Change sign-in | `src/routes/login/+page.ts`, `src/routes/auth/login/+page.svelte`, `src/lib/components/layouts/AuthPageLayout.svelte` | Login alias and actual form. Preserve safe return navigation, OAuth and passkey behavior where enabled. |
-| Change account or billing | `src/lib/gallery/OrbitAccount.svelte`, `src/routes/account/+layout.ts` | Protected tabs, profile, expiry, usage, pending reservations, receipts and links to photos/settings. Subscription prices and checkout still render in Orbit.svelte. |
+| Change account or billing | `src/lib/gallery/OrbitAccount.svelte`, `src/routes/account/+layout.ts` | Protected tabs, profile, expiry, usage, pending reservations, receipts and links to photos/settings. Subscription prices and checkout render in OrbitPlans.svelte. |
 | Change device management | `src/routes/account/devices/+page.ts`, `src/routes/(user)/user-settings/DeviceList.svelte` | Session query, active device state and session revocation. Reuse the existing confirmations. |
-| Change plan presentation | `src/lib/gallery/orbit-plan.ts`, `src/lib/gallery/Orbit.svelte` | Types, money formatting, exact decimal parsing, storage meter and 1/3/12-month selection. |
+| Change plan presentation | `src/lib/gallery/orbit-plan.ts`, `src/lib/gallery/OrbitPlans.svelte` | Types, money formatting, exact decimal parsing, storage meter and 1/3/12-month selection. |
 | Change plan administration | `src/routes/admin/orbit/+page.svelte`, `src/routes/admin/+layout.ts` | Administrator access, plan editing, email and provider availability, manual settlement with confirmation. |
 | Change signed-in navigation | `src/lib/components/shared-components/navigation-bar/AccountInfoPanel.svelte`, `src/lib/components/shared-components/side-bar/StorageSpace.svelte` | Account and admin links, sidebar and compact storage meter. |
-| Change the actual photo grid | `src/routes/(user)/photos/[[assetId=id]]/+page.svelte`, `src/lib/components/timeline/Timeline.svelte`, `src/lib/gallery/filtered-timeline/FilteredTimelinePage.svelte` | Real assets, filters, selection, actions and optional viewer. The public lens uses sample photos only. |
+| Change the actual photo grid | `src/routes/(user)/photos/[[assetId=id]]/+page.svelte`, `src/lib/components/timeline/Timeline.svelte`, `src/lib/gallery/filtered-timeline/FilteredTimelinePage.svelte` | Real assets, filters, selection, actions and optional viewer. The public film and scenes use sample photos only. |
 | Change media tools | `src/lib/components/asset-viewer/`, `src/lib/components/album-page/`, `src/lib/components/search/`, `src/lib/components/share-page/` | Viewer, album, search and share interfaces. Check access for each viewer and asset. |
 | Change global UI | `src/routes/+layout.svelte`, `src/routes/+error.svelte`, `src/routes/UploadPanel.svelte`, `src/routes/DownloadPanel.svelte` | App-wide wrappers, errors and transfer panels. Changes can affect every route. |
 
@@ -48,7 +48,7 @@ Paths below are relative to `web/` unless they start with `server/` or `docs/`. 
 - SvelteKit page files render UI. Sibling `+page.ts` files load data or redirect. Layouts handle shared initialization and guards. Use `src/lib/route.ts` and `Route.continue` for safe internal navigation.
 - The inherited gallery uses `@immich/ui`, Tailwind, `@immich/sdk`, TanStack Query, managers and Svelte stores. See `src/lib/queries/`, `src/lib/managers/auth-manager.svelte.ts`, `src/lib/utils/auth.ts` and `src/lib/stores/`. Follow `web/AGENTS.md` for new query modules, explicit extensions and `#lib/` imports.
 - Orbit's commercial components currently use same-origin fetch calls. The account and admin layouts call `authenticate`, with the admin flag for administration. Keep backend authorization intact. Public share links have their own access rules.
-- Styling starts at `src/app.css` and `src/styles/gallery-theme.css`. Orbit uses scoped CSS and inherited variables such as `--ink`, `--muted`, `--accent`, `--line` and `--wash`. Check the `.dark` theme. Keep the restrained typography, real photography and lens interaction inspired by [Noodle Gallery](https://opennoodle.de/).
+- Styling starts at `src/app.css` and `src/styles/gallery-theme.css`. Orbit tokens, fonts and shared classes are in `src/lib/gallery/orbit/orbit.css`; components use scoped CSS and variables such as `--ink`, `--muted`, `--accent`, `--line` and `--wash`. Check the `.dark` theme. Keep the real photography and the scroll and looping motion inspired by [Noodle Gallery](https://opennoodle.de/).
 - Orbit sections use bilingual text helpers. The public switch persists `orbit-language` locally. Check the admin toggle separately. The inherited gallery uses `svelte-i18n` and the language manager. A translation in one system does not automatically update the other.
 - Preserve AGPL attribution, third-party notices and the source link. Keep production secrets, signed media URLs and private APK links out of frontend files, screenshots and logs.
 
@@ -84,19 +84,19 @@ From the remote checkout, use the smallest relevant checks first. Run heavy task
 ```sh
 cd /home/ongsho/projects/op-workspace/web
 pnpm prepare
-pnpm test --run src/lib/gallery/OrbitHero.spec.ts src/lib/gallery/orbit-plan.spec.ts src/routes/page.spec.ts
+pnpm test --run src/lib/gallery/OrbitHero.spec.ts src/lib/gallery/OrbitPlans.spec.ts src/lib/gallery/orbit-plan.spec.ts src/routes/page.spec.ts
 pnpm check:svelte
 pnpm check:typescript
 git diff --check
 ```
 
-Vitest uses Chromium through Playwright. If its expected browser revision is missing, check the installed Playwright version and use a matching browser on server2. The two Orbit specs cover the CTA, photo viewer, lens navigation, decimal conversion and meter edge cases. They do not exercise real email, gateway settlement or storage uploads.
+Vitest uses Chromium through Playwright. If its expected browser revision is missing, check the installed Playwright version and use a matching browser on server2. The Orbit specs cover the CTA, the scroll film, reduced motion, plan prices and terms, closed checkout, decimal conversion and meter edge cases. They do not exercise real email, gateway settlement or storage uploads.
 
 **Build caution.** The current Docker preview mounts the checkout's `web/build` at `/build/www`. A build in that directory can interrupt the running site. For validation use a separate prepared checkout on server2 with its own output. In its `web/` directory run `RAYON_NUM_THREADS=2 NODE_OPTIONS=--max-old-space-size=3100 pnpm build`. Keep the active bundle and a rollback copy until release checks pass. See `docs/orbit/deployment.md` for staging. The active preview Compose directory is `~/.config/orbit-preview`. Verify mounts before deploying. The running server can retain old HTML until the web service restarts. Confirm the actual rendered UI after release.
 
 | Smoke test | Expected result |
 | --- | --- |
-| Home at 320, 360, 390, 768, 1024 and 1440 px | English and Bangla fit. No horizontal scrolling. Check keyboard navigation, lens controls, enlarged image and Escape. |
+| Home at 320, 360, 390, 768, 1024 and 1440 px | English and Bangla fit. No horizontal scrolling. Scroll the whole film in both directions. Check keyboard navigation, the album switches and reduced motion. |
 | Pricing and account subscription | Switching terms shows the API total. Disabled gateways cannot start checkout. |
 | Signed out and non-admin | Private account pages require login. A regular user cannot manage plans. |
 | Free and paid fixtures | Free shows 0 GB. A 20 GB limit with 3.2 GB used and 0.8 GB reserved leaves 16 GB. Check both account and gallery sidebar. |

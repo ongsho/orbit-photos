@@ -841,7 +841,13 @@
   .still .stage {
     height: calc(100svh - var(--head));
   }
+  .still .laptop {
+    display: none;
+  }
   .still .copy {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 4rem;
     position: static;
     width: auto;
     height: auto;
@@ -850,8 +856,7 @@
   }
   .still .chapter {
     position: relative;
-    top: auto;
-    left: auto;
+    inset: auto;
     max-width: 40rem;
     translate: none;
     opacity: 1 !important;
@@ -859,6 +864,7 @@
   }
   .still .chapter.first {
     display: grid;
+    grid-column: 1 / -1;
     align-content: center;
     width: 40%;
     min-height: calc(100svh - var(--head));
@@ -879,6 +885,7 @@
       align-content: start;
     }
     .still .copy {
+      display: block;
       padding-left: var(--edge);
     }
   }
