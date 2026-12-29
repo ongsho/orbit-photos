@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { authManager } from '#lib/managers/auth-manager.svelte.ts';
   import { Button } from '@immich/ui';
   import { onMount } from 'svelte';
   import { page } from '$app/state';
@@ -103,7 +104,13 @@
     <a class="brand" href="/">
       <img src="/orbit.svg" alt="" width="32" height="32" />{catalog?.config.name ?? 'Orbit Photos'}
     </a>
-    <a href="/pricing">{t('Pricing', 'মূল্য')}</a><a href="/auth/login">{t('Sign in', 'লগইন')}</a>
+    <a href="/pricing">{t('Pricing', 'মূল্য')}</a>{#if authManager.authenticated}
+      <a href="/account">{t('Account', 'অ্যাকাউন্ট')}</a>
+    {:else if catalog && !catalog.registrationOpen}
+      <a href="/setup">{t('Setup', 'সেটআপ')}</a>
+    {:else}
+      <a href="/auth/login">{t('Sign in', 'লগইন')}</a>
+    {/if}
     <button
       onclick={() => {
         bn = !bn;
@@ -130,7 +137,13 @@
               'অ্যান্ড্রয়েডে বিনামূল্যে ছবি দেখুন। ক্লাউড কপির জন্য প্ল্যান বেছে নিন।',
             )}
           </p>
-          <Button href="/register" shape="round" size="large">{t('Create an account', 'অ্যাকাউন্ট খুলুন')}</Button>
+          {#if authManager.authenticated}
+            <Button href="/photos" shape="round" size="large">{t('My photos', 'আমার ছবি')}</Button>
+          {:else if catalog?.registrationOpen}
+            <Button href="/register" shape="round" size="large">{t('Create an account', 'অ্যাকাউন্ট খুলুন')}</Button>
+          {:else}
+            <Button href="/pricing" shape="round" size="large">{t('View plans', 'প্ল্যান দেখুন')}</Button>
+          {/if}
         </div>
         <div class="demo">
           <strong>{t('How backup works', 'ব্যাকআপ যেভাবে কাজ করে')}</strong>
@@ -406,6 +419,20 @@
     margin-right: auto;
     gap: 0.6rem;
     padding: 0;
+  }
+  @media (max-width: 560px) {
+    header {
+      gap: 0.85rem;
+      font-size: 0.95rem;
+    }
+    header .brand {
+      width: 100%;
+      padding: 0;
+    }
+    main,
+    section {
+      padding-block: 1rem;
+    }
   }
   a,
   button,

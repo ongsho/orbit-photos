@@ -7,6 +7,6 @@ Isolate commercial code under Gallery namespaces and migrations-gallery. Maintai
 ## December 2026 fork changes
 
 - Added the Orbit Nest controller, service, repositories and migration 1802400000000. Hooks sit in the upload services, AuthGuard, AuthService, AssetRepository, metadata extraction, error handling and test fixtures.
-- Reused the SvelteKit route tree. The uninitialized root retains administrator setup. The initialized root presents Orbit to visitors and sends signed-in users to photos.
+- Reused the SvelteKit route tree. The root presents Orbit to everyone. Signed-in users open /photos from My photos. First-run setup and restore remain at /setup until initialization.
 - Updated Android configuration, launcher asset, account entry, media permission request, timeline, backup album choices, privacy checks, backup screen and notification labels. Upstream internal Kotlin namespaces stay in place. iOS sources are unchanged.
 - Added a separate Compose file and no production credentials. The upstream Docker images, release jobs, Play signing and legacy clients remain upstream artifacts.
