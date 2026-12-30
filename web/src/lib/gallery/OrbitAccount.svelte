@@ -68,7 +68,7 @@
     }
   });
   onMount(() => {
-    const section = route.split('/')[2];
+    const section = route.split('/', 3)[2];
     if (['storage', 'subscription', 'billing', 'devices'].includes(section)) {
       accordionManager.open('orbit-' + section);
     }
