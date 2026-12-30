@@ -100,7 +100,7 @@
     max-width: 34rem;
     margin-top: 1.3rem;
     color: var(--muted);
-    font-size: 1.12rem;
+    font-size: 1rem;
   }
   li + li {
     border-top: 1px solid var(--line);
@@ -219,9 +219,8 @@
     margin-top: 1rem;
   }
   .result strong {
-    font-size: clamp(2.6rem, 6vw, 4.6rem);
-    font-stretch: 84%;
-    font-weight: 660;
+    font-size: var(--title);
+    font-weight: 500;
     letter-spacing: -0.02em;
     line-height: 1.1;
     font-variant-numeric: tabular-nums;
@@ -234,7 +233,7 @@
     white-space: nowrap;
   }
 
-  @media (max-width: 900px) {
+  @container orbit (max-width: 900px) {
     section {
       grid-template-columns: minmax(0, 1fr);
       gap: 1.8rem;

@@ -177,16 +177,13 @@
 
 <style>
   h2 {
-    font-size: clamp(2.3rem, 5vw, 4.6rem);
-    font-stretch: 87%;
-    font-weight: 670;
-    line-height: 1;
+    font-size: var(--title);
   }
   p {
     max-width: 32rem;
     margin-top: 1.1rem;
     color: var(--muted);
-    font-size: 1.18rem;
+    font-size: 1rem;
   }
 
   .trip {
@@ -289,7 +286,7 @@
   }
   .pair h2 {
     margin-top: 2.6rem;
-    font-size: clamp(2rem, 3.5vw, 3.3rem);
+    font-size: var(--title);
   }
 
   .deck {
@@ -459,7 +456,7 @@
     }
   }
 
-  @media (max-width: 900px) {
+  @container orbit (max-width: 900px) {
     .trip,
     .pair {
       grid-template-columns: minmax(0, 1fr);

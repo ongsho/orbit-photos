@@ -199,43 +199,27 @@
 
 <style>
   nav {
-    position: relative;
     display: flex;
-    gap: 1.7rem;
+    gap: 4px;
     overflow-x: auto;
     scrollbar-width: none;
-    border-bottom: 1px solid var(--line);
   }
   nav a {
-    position: relative;
     display: flex;
-    flex: none;
     align-items: center;
+    flex: none;
     gap: 0.5rem;
-    padding: 0.8rem 0 0.75rem;
-    color: var(--muted);
-    font-weight: 560;
+    padding: 0.625rem 1rem;
+    border-radius: 999px;
+    font-size: 0.9375rem;
+    font-weight: 500;
   }
-  nav a::after {
-    content: '';
-    position: absolute;
-    inset: auto 0 0;
-    height: 3px;
-    background: var(--accent);
-    scale: 0 1;
-    transition: scale var(--motion-base) var(--ease-settle);
+  nav a:hover {
+    background: var(--wash);
   }
-  nav a:is(:hover, [aria-current]) {
-    color: var(--ink);
-  }
-  nav a[aria-current]::after {
-    scale: 1;
-    animation: draw var(--motion-slow) var(--ease-settle);
-  }
-  @keyframes draw {
-    from {
-      scale: 0 1;
-    }
+  nav a[aria-current] {
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+    color: var(--accent);
   }
   .heading,
   .line,
@@ -251,14 +235,13 @@
     justify-content: space-between;
   }
   .heading {
-    margin: clamp(1.8rem, 4vw, 3rem) 0;
+    margin: 1.5rem 0;
   }
   h1 {
-    font-size: clamp(2.3rem, 5vw, 3.8rem);
-    font-stretch: 88%;
+    font-size: var(--title);
   }
   h2 {
-    font-size: clamp(2rem, 4vw, 3rem);
+    font-size: 1.5rem;
   }
   p {
     max-width: 60ch;
@@ -282,12 +265,12 @@
     background: var(--accent);
     color: var(--on-accent);
     font-size: 1.6rem;
-    font-weight: 640;
+    font-weight: 500;
     line-height: 1;
   }
   .identity strong {
     font-size: 1.35rem;
-    font-weight: 640;
+    font-weight: 500;
   }
   .status {
     font-weight: 600;
@@ -301,7 +284,7 @@
   }
   .track {
     display: flex;
-    height: 40px;
+    height: 12px;
     margin: 0.7rem 0 1.4rem;
     border-radius: 6px;
     background: color-mix(in srgb, var(--muted) 16%, var(--paper));
@@ -324,7 +307,7 @@
   }
   .stats strong {
     font-size: 1.6rem;
-    font-weight: 640;
+    font-weight: 500;
   }
   section > .btn {
     margin-top: 1.4rem;

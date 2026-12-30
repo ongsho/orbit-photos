@@ -96,7 +96,8 @@
       width = stage.clientWidth;
       height = stage.clientHeight;
       narrow = width <= 900;
-      unit = narrow ? Math.min(width / 580, (height * 0.58) / 640) : Math.min(height / 860, width / 1420, 1.25);
+      // Leave room for the prints at both ends of the ellipse inside the gallery panel.
+      unit = narrow ? Math.min(width / 680, (height * 0.54) / 640) : Math.min(height / 860, width / 1730, 1.25);
       target = progress();
     };
     const progress = () => {
@@ -135,7 +136,7 @@
 
       // The first orbit, around the phone.
       const spin = time * 0.22 + p * 9;
-      const wide = narrow ? 292 : 390;
+      const wide = narrow ? 250 : 390;
       const deep = narrow ? 100 : 128;
       const slant = -0.34;
       for (const ring of rings) {
@@ -154,6 +155,7 @@
       cover.style.opacity = String(1 - ease(segment(p, 0.1, 0.16)));
 
       const rise = ease(segment(p, 0.78, 0.87));
+      laptop.style.opacity = String(ease(segment(p, 0.78, 0.81)));
       const laptopX = narrow ? 0 : 30;
       const laptopY = blend(760, narrow ? 20 : 10, rise);
       const laptopScale = narrow ? 0.78 : 0.96;
@@ -449,7 +451,7 @@
     position: absolute;
     inset: var(--head) auto 0 0;
     z-index: 50;
-    width: min(43vw, 46rem);
+    width: min(43cqi, 46rem);
     padding-left: var(--edge);
     pointer-events: none;
   }
@@ -465,22 +467,21 @@
     opacity: 0;
   }
   .chapter :is(h1, h2) {
-    font-size: clamp(3rem, min(5.9vw, 11svh), 6.6rem);
-    font-stretch: 86%;
-    font-weight: 680;
-    letter-spacing: -0.03em;
-    line-height: 0.95;
+    font-size: clamp(2.2rem, min(4.4cqi, 7svh), 4rem);
+    font-weight: 500;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
   }
   :global([lang='bn']) .chapter :is(h1, h2) {
-    font-size: clamp(2.5rem, min(4.7vw, 8.6svh), 5.2rem);
+    font-size: clamp(2rem, min(4cqi, 7svh), 3.5rem);
     letter-spacing: 0;
     line-height: 1.2;
   }
   .chapter p {
-    max-width: 30rem;
-    margin-top: 1.4rem;
+    max-width: 25rem;
+    margin-top: 1.25rem;
     color: var(--muted);
-    font-size: clamp(1.1rem, 1.4vw, 1.35rem);
+    font-size: clamp(1rem, 1.5cqi, 1.125rem);
   }
   .actions {
     display: flex;
@@ -707,8 +708,7 @@
     margin-top: -46px;
     color: var(--on-accent);
     font-size: 2.5rem;
-    font-stretch: 84%;
-    font-weight: 680;
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
     line-height: 1;
   }
@@ -787,7 +787,7 @@
     fill: var(--mango);
   }
 
-  @media (max-width: 900px) {
+  @container orbit (max-width: 900px) {
     .copy {
       inset: var(--head) 0 auto 0;
       width: auto;
@@ -800,14 +800,14 @@
       translate: 0 calc(var(--shift, 0) * 1px);
     }
     .chapter :is(h1, h2) {
-      font-size: clamp(2.3rem, min(11.4vw, 6.2svh), 4.6rem);
+      font-size: clamp(1.625rem, min(8cqi, 4.4svh), 2.75rem);
     }
     :global([lang='bn']) .chapter :is(h1, h2) {
-      font-size: clamp(1.9rem, min(8.6vw, 4.8svh), 3.8rem);
+      font-size: clamp(1.5rem, min(7cqi, 4.4svh), 2.6rem);
     }
     .chapter p {
       margin-top: 0.8rem;
-      font-size: 1.05rem;
+      font-size: 1rem;
       line-height: 1.45;
     }
     .actions {
@@ -817,7 +817,7 @@
       mask-image: linear-gradient(transparent 30%, #000 42%);
     }
     .stage > :not(.stars) {
-      top: 69%;
+      top: 68%;
       left: 50%;
     }
     .progress {
@@ -872,12 +872,12 @@
     padding-block: 1.6rem;
   }
   .still .chapter h2 {
-    font-size: 2.4rem;
+    font-size: var(--title);
   }
   .still .progress {
     display: none;
   }
-  @media (max-width: 900px) {
+  @container orbit (max-width: 900px) {
     .still .chapter.first {
       width: auto;
       min-height: calc(100svh - var(--head));

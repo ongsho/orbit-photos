@@ -9,9 +9,9 @@
   import OrbitPages from './OrbitPages.svelte';
   import OrbitPlans from './OrbitPlans.svelte';
   import OrbitScenes from './OrbitScenes.svelte';
+  import OrbitShell from './OrbitShell.svelte';
   import type { Plan, Rights } from './orbit-plan.ts';
   import { orbitLanguage } from './orbit/language.svelte.ts';
-  import './orbit/orbit.css';
   import { closingPhoto } from './orbit/samples.ts';
 
   let { children }: { children?: Snippet } = $props();
@@ -83,35 +83,8 @@
 {#if access}
   <OrbitAccess {route} {verify} registrationOpen={catalog?.registrationOpen} {emailEnabled} notice={failure} />
 {:else}
-  <div class="orbit-ui" lang={bn ? 'bn' : 'en'}>
-    <header class="site-head">
-      <a class="brand" href="/">
-        <img src="/orbit.svg?v=cb01eba" alt="" width="34" height="34" />{catalog?.config.name ?? 'Orbit Photos'}
-      </a>
-      <nav aria-label={t('Main', 'প্রধান')}>
-        {#if home}
-          <a href="#albums">{t('Backup', 'ব্যাকআপ')}</a>
-          <a href="#plans">{t('Pricing', 'মূল্য')}</a>
-          <a href="#faq">{t('Questions', 'প্রশ্নোত্তর')}</a>
-          <a href="#android">{t('Download APK', 'এপিকে ডাউনলোড')}</a>
-        {:else}
-          <a href="/pricing" aria-current={route === '/pricing' ? 'page' : undefined}>{t('Pricing', 'মূল্য')}</a>
-          <a href="/download" aria-current={route === '/download' ? 'page' : undefined}>
-            {t('Download APK', 'এপিকে ডাউনলোড')}
-          </a>
-        {/if}
-      </nav>
-      <button type="button" class="language" onclick={() => orbitLanguage.toggle()}>{bn ? 'English' : 'বাংলা'}</button>
-      {#if authManager.authenticated}
-        <a class="btn" href="/account">{t('Account', 'অ্যাকাউন্ট')}</a>
-      {:else if catalog && !catalog.registrationOpen}
-        <a class="btn" href="/setup">{t('Setup', 'সেটআপ')}</a>
-      {:else}
-        <a class="btn" href="/auth/login">{t('Sign in', 'লগইন')}</a>
-      {/if}
-    </header>
-
-    <main class:page={!home}>
+  <OrbitShell name={catalog?.config.name} setup={catalog?.registrationOpen === false} {account}>
+    <div class:page={!home}>
       {@render failure()}
       {#if account}
         <OrbitAccount {route} {rights} {bn} zone={catalog?.config.timezone ?? 'Asia/Dhaka'} {children} />
@@ -192,94 +165,26 @@
         </section>
       {/if}
       <OrbitPages {route} config={catalog?.config} />
-    </main>
-
-    <footer>
-      <span>{catalog?.config.company}</span>
-      <a href="/pricing">{t('Pricing', 'মূল্য')}</a>
-      <a href="/download">{t('Download APK', 'এপিকে ডাউনলোড')}</a>
-      <a href="/privacy">{t('Privacy', 'গোপনীয়তা')}</a>
-      <a href="/terms">{t('Terms', 'শর্তাবলি')}</a>
-      <a href="/refund">{t('Refunds', 'ফেরত')}</a>
-      <a href="/source">{t('Source', 'সোর্স')}</a>
-      <a href="/contact">{t('Contact', 'যোগাযোগ')}</a>
-    </footer>
-  </div>
+    </div>
+    {#if !account}
+      <footer>
+        <span>{catalog?.config.company}</span>
+        <a href="/pricing">{t('Pricing', 'মূল্য')}</a>
+        <a href="/download">{t('Download APK', 'এপিকে ডাউনলোড')}</a>
+        <a href="/privacy">{t('Privacy', 'গোপনীয়তা')}</a>
+        <a href="/terms">{t('Terms', 'শর্তাবলি')}</a>
+        <a href="/refund">{t('Refunds', 'ফেরত')}</a>
+        <a href="/source">{t('Source', 'সোর্স')}</a>
+        <a href="/contact">{t('Contact', 'যোগাযোগ')}</a>
+      </footer>
+    {/if}
+  </OrbitShell>
 {/if}
 
 <style>
-  .orbit-ui {
-    display: flex;
-    flex-direction: column;
-    min-height: 100dvh;
-  }
-  header {
-    display: flex;
-    align-items: center;
-    gap: 1.6rem;
-    position: sticky;
-    top: 0;
-    z-index: 60;
-    min-height: var(--head);
-    padding: 0.6rem var(--edge);
-    background: var(--sky, var(--paper));
-    color: var(--ink);
-    transition: color var(--motion-base);
-  }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-    margin-right: auto;
-    font-size: 1.32rem;
-    font-weight: 680;
-    letter-spacing: -0.015em;
-    white-space: nowrap;
-  }
-  .brand img {
-    transition: rotate var(--spring-gentle-duration) var(--spring-gentle);
-  }
-  .brand:hover img {
-    rotate: 38deg;
-  }
-  nav {
-    display: flex;
-    gap: 1.8rem;
-  }
-  nav a,
-  .language,
-  footer {
-    color: var(--muted);
-    font-weight: 540;
-  }
-  nav a {
-    background: linear-gradient(currentColor, currentColor) 0 100% / 0 1.5px no-repeat;
-    transition: background-size var(--motion-base) var(--ease-settle);
-  }
-  nav a:is(:hover, [aria-current]) {
-    background-size: 100% 1.5px;
-    color: var(--ink);
-  }
-  .language {
-    min-height: 44px;
-    cursor: pointer;
-  }
-  .language:hover,
-  footer a:hover {
-    color: var(--ink);
-  }
-  header .btn {
-    min-height: 44px;
-  }
-
-  main {
+  .page {
     flex: 1;
-  }
-  main.page {
-    width: 100%;
-    max-width: 1240px;
-    margin: 0 auto;
-    padding: clamp(1.5rem, 4vw, 3.5rem) var(--edge) 5rem;
+    padding: 1.5rem var(--edge) 3rem;
   }
   .band {
     padding: clamp(2rem, 4vw, 3.5rem) var(--edge);
@@ -313,8 +218,8 @@
     justify-content: space-between;
     gap: 1rem;
     padding: 1.05rem 0 0.95rem;
-    font-size: 1.22rem;
-    font-weight: 580;
+    font-size: 1.0625rem;
+    font-weight: 500;
     line-height: 1.35;
     list-style: none;
     cursor: pointer;
@@ -346,7 +251,7 @@
     position: relative;
     display: grid;
     align-items: end;
-    min-height: min(82svh, 780px);
+    min-height: min(60svh, 540px);
     overflow: clip;
     color: #fff;
   }
@@ -364,8 +269,7 @@
     padding: clamp(1.5rem, 4vw, 4rem) var(--edge);
   }
   #android h2 {
-    font-size: clamp(2.3rem, 5.4vw, 4.8rem);
-    font-stretch: 88%;
+    font-size: var(--title);
   }
   #android p {
     max-width: 32rem;
@@ -376,19 +280,19 @@
     margin-top: 1.4rem;
     border-color: #fff;
     background: #fff;
-    color: #0c1d36;
+    color: #1f1f1f;
   }
   .page #android {
     border-radius: 14px;
   }
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
-      main:not(.page) #android {
+      div:not(.page) #android {
         animation: open linear both;
         animation-timeline: view();
         animation-range: entry 0% entry 65%;
       }
-      main:not(.page) #android img {
+      div:not(.page) #android img {
         animation: approach linear both;
         animation-timeline: view();
         animation-range: entry 0% exit 0%;
@@ -413,6 +317,8 @@
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem 1.6rem;
+    color: var(--muted);
+    font-size: 0.875rem;
     padding: 1.8rem var(--edge);
   }
   footer span {
@@ -420,34 +326,16 @@
     color: var(--ink);
   }
 
-  @media (max-width: 900px) {
-    header {
-      gap: 1rem;
-    }
-    nav {
-      display: none;
-    }
+  footer a:hover {
+    color: var(--accent);
+    text-decoration: underline;
+  }
+  @container orbit (max-width: 800px) {
     #faq {
       grid-template-columns: minmax(0, 1fr);
     }
     footer span {
       width: 100%;
-    }
-  }
-  @media (max-width: 380px) {
-    header {
-      gap: 0.7rem;
-    }
-    .brand {
-      gap: 0.4rem;
-      font-size: 1.1rem;
-    }
-    .brand img {
-      width: 28px;
-      height: 28px;
-    }
-    header .btn {
-      padding-inline: 0.85rem;
     }
   }
 </style>

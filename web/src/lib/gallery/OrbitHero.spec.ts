@@ -31,6 +31,8 @@ it('puts the photos in the phone and the picked ones in the cloud as the page sc
     [...film.querySelectorAll<HTMLElement>('.cell')].filter((cell) => cell.style.opacity === '1').length;
   const scrollFilm = (progress: number) =>
     scrollTo(0, film.getBoundingClientRect().top + scrollY + (film.offsetHeight - innerHeight) * progress);
+  const laptop = film.querySelector<HTMLElement>('[data-part="laptop"]')!;
+  expect(laptop.style.opacity).toBe('0');
   expect(landed()).toBe(0);
 
   scrollFilm(0.5);
@@ -39,6 +41,8 @@ it('puts the photos in the phone and the picked ones in the cloud as the page sc
 
   scrollFilm(0.76);
   await expect.poll(() => film.querySelector('[data-part="amount"]')?.textContent, { timeout: 8000 }).toBe('17.3 GB');
+  scrollFilm(0.93);
+  await expect.poll(() => laptop.style.opacity, { timeout: 8000 }).toBe('1');
 });
 
 describe('with reduced motion', () => {

@@ -34,8 +34,8 @@
     </ul>
     <p>
       {t(
-        'Photos were resized and cropped for this site. The typeface is Anek by Ek Type, SIL Open Font License.',
-        'এই সাইটের জন্য ছবিগুলোর আকার বদলানো ও কাটা হয়েছে। ফন্ট: Ek Type-এর Anek, SIL Open Font License।',
+        'Photos were resized and cropped for this site. Bengali text uses Anek by Ek Type, SIL Open Font License.',
+        'এই সাইটের জন্য ছবিগুলোর আকার বদলানো ও কাটা হয়েছে। বাংলা ফন্ট Ek Type-এর Anek, SIL Open Font License।',
       )}
     </p>
   {:else if route === '/contact'}
@@ -86,8 +86,7 @@
 
 <style>
   h1 {
-    font-size: clamp(2.4rem, 5vw, 4rem);
-    font-stretch: 88%;
+    font-size: var(--title);
   }
   .text h2 {
     margin-top: 3.5rem;
@@ -97,7 +96,7 @@
     max-width: 58ch;
     margin: 1.3rem 0;
     color: var(--muted);
-    font-size: 1.18rem;
+    font-size: 1rem;
   }
   ul {
     margin-top: 1rem;

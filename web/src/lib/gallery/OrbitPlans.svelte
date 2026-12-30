@@ -190,14 +190,14 @@
     align-items: end;
     justify-content: space-between;
     gap: 1.2rem 2rem;
-    margin-bottom: 2.4rem;
+    margin-bottom: 1.5rem;
   }
   fieldset {
     position: relative;
     display: grid;
     grid-template-columns: repeat(3, minmax(6.4rem, 1fr));
     padding: 4px;
-    border-radius: 12px;
+    border-radius: 999px;
     background: var(--wash);
   }
   fieldset::before {
@@ -205,8 +205,8 @@
     position: absolute;
     inset: 4px auto 4px 4px;
     width: calc((100% - 8px) / 3);
-    border-radius: 9px;
-    background: var(--paper);
+    border-radius: 999px;
+    background: var(--accent);
     box-shadow: 0 1px 4px rgb(21 20 46 / 0.18);
     translate: calc(var(--at) * 100%) 0;
     transition: translate var(--spring-snappy-duration) var(--spring-snappy);
@@ -223,40 +223,41 @@
   }
   fieldset span {
     display: block;
-    padding: 0.55rem 0.8rem 0.45rem;
-    border-radius: 9px;
+    padding: 0.5rem 0.4rem;
+    font-size: 0.875rem;
+    border-radius: 999px;
     color: var(--muted);
     font-weight: 560;
     text-align: center;
     transition: color var(--motion-base);
   }
   fieldset :checked + span {
-    color: var(--ink);
+    color: var(--on-accent);
   }
   fieldset :focus-visible + span {
-    outline: 3px solid var(--mango);
+    outline: 3px solid var(--accent);
   }
 
   .plans {
     position: relative;
     display: grid;
     grid-template-columns: repeat(var(--count), minmax(0, 1fr));
-    border-top: 1px solid var(--ink);
+    border-top: 1px solid var(--line);
   }
   .marker {
     position: absolute;
-    top: -3px;
+    top: -2px;
     left: 0;
     width: calc(100% / var(--count));
-    height: 6px;
-    background: var(--mango);
+    height: 3px;
+    background: var(--accent);
     transition: translate var(--spring-gentle-duration) var(--ease-settle);
   }
   article {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    padding: 1.6rem 1.6rem 1.8rem;
+    padding: 1.25rem;
     border-left: 1px solid var(--line);
   }
   article:first-of-type {
@@ -281,9 +282,8 @@
   }
   .size {
     margin: 1.5rem 0 0.2rem;
-    font-size: clamp(2.5rem, 4.8vw, 4.3rem);
-    font-stretch: 80%;
-    font-weight: 640;
+    font-size: clamp(1.625rem, 3cqi, 2.25rem);
+    font-weight: 500;
     letter-spacing: -0.025em;
     line-height: 1.1;
     white-space: nowrap;
@@ -324,7 +324,7 @@
     font-size: 1.3rem;
   }
 
-  @media (max-width: 900px) {
+  @container orbit (max-width: 900px) {
     .plans {
       display: block;
     }
@@ -343,14 +343,14 @@
       transition: border-left-color var(--motion-base);
     }
     article.marked {
-      border-left-color: var(--mango);
+      border-left-color: var(--accent);
     }
     article h3 {
       min-height: 0;
     }
     .size {
       margin: 0;
-      font-size: 2.1rem;
+      font-size: 1.5rem;
       text-align: right;
       grid-row: span 2;
     }
