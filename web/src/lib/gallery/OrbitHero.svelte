@@ -169,7 +169,10 @@
         let y = flatX * Math.sin(slant) + flatY * Math.cos(slant);
         let scale = 0.62 + 0.34 * ((depth + 1) / 2);
         let turn = Math.sin(i * 2.4) * 9;
-        let layer = depth > 0 ? 30 : 10;
+        // Stack nearer prints above their neighbours on both arcs. Keep the phone
+        // (20) and the front orbit line (25) between the two groups.
+        const depthStep = Math.round(Math.asin(depth) * (cards.length / Math.PI));
+        let layer = (depth > 0 ? 26 : 18) + depthStep;
         let opacity = 1;
 
         // Into the phone's grid.
@@ -184,7 +187,7 @@
           y = blend(y, toY, landing) - arc(landing) * 70;
           scale = blend(scale, (PHONE.cell / PRINT) * phoneScale, landing);
           turn = blend(turn, 0, landing);
-          layer = landing > 0.15 ? 30 : layer;
+          layer = landing > 0.15 ? 39 : layer;
         }
         const inPhone = landing >= 1;
         cells[i].style.opacity = inPhone ? '1' : '0';

@@ -61,3 +61,18 @@ describe('with reduced motion', () => {
     }
   });
 });
+
+it('stacks nearer photos above adjacent photos on both sides of the phone', async () => {
+  const { baseElement } = await render(OrbitHero, props);
+  const cards = [...baseElement.querySelectorAll<HTMLElement>('.print')].map((card) => {
+    const matrix = new DOMMatrix(getComputedStyle(card).transform);
+    return { size: Math.hypot(matrix.a, matrix.b), layer: Number(card.style.zIndex) };
+  });
+  expect(cards.length).toBeGreaterThan(2);
+  for (const [i, card] of cards.entries()) {
+    const next = cards[(i + 1) % cards.length];
+    if (Math.abs(card.size - next.size) > 0.001) {
+      expect(Math.sign(card.layer - next.layer)).toBe(Math.sign(card.size - next.size));
+    }
+  }
+});
