@@ -245,8 +245,6 @@
       moon.style.transform = `rotate(${p * 360}deg)`;
 
       root?.style.setProperty('--sky', night > 0 ? mixColor(night) : '');
-      root?.style.setProperty('--night', String(night));
-      root?.classList.toggle('night', night > 0.5);
     }
 
     const loop = (now: number) => {
@@ -284,7 +282,6 @@
       if (!seen) {
         // The rest of the page always gets the ordinary background back.
         root?.style.removeProperty('--sky');
-        root?.classList.remove('night');
       }
       start();
     });
@@ -304,14 +301,13 @@
       removeEventListener('scroll', onscroll);
       removeEventListener('pointermove', onpointer);
       root?.style.removeProperty('--sky');
-      root?.classList.remove('night');
     };
   });
 
   const starField = Array.from({ length: 90 }, (_, i) => {
     const x = (i * 61.803) % 100;
     const y = (i * 37.17) % 100;
-    return `radial-gradient(circle at ${x}% ${y}%, rgb(255 255 255 / ${0.35 + (i % 5) * 0.13}) ${i % 7 === 0 ? 1.4 : 0.8}px, transparent ${i % 7 === 0 ? 2 : 1.3}px)`;
+    return `radial-gradient(circle at ${x}% ${y}%, rgb(var(--star) / ${0.35 + (i % 5) * 0.13}) ${i % 7 === 0 ? 1.4 : 0.8}px, transparent ${i % 7 === 0 ? 2 : 1.3}px)`;
   }).join(',');
 </script>
 
@@ -528,7 +524,7 @@
     max-width: none;
     height: 132px;
     border-radius: 12px;
-    box-shadow: 0 14px 30px -10px rgb(21 20 46 / 0.42);
+    box-shadow: 0 14px 30px -10px rgb(12 29 54 / 0.42);
   }
 
   .phone {
@@ -537,17 +533,17 @@
     height: 612px;
     padding: 7px;
     border-radius: 44px;
-    background: #15142e;
+    background: #0c1d36;
     box-shadow:
-      inset 0 0 0 1.5px #56548f,
-      0 40px 70px -28px rgb(21 20 46 / 0.55);
+      inset 0 0 0 1.5px #5278a0,
+      0 40px 70px -28px rgb(12 29 54 / 0.55);
   }
   .glass {
     width: 100%;
     height: 100%;
     border-radius: 37px;
     background: #fff;
-    color: #15142e;
+    color: #0c1d36;
     overflow: hidden;
   }
   .glass {
@@ -571,19 +567,19 @@
     width: 258px;
     padding: 10px 10px 10px 16px;
     border-radius: 20px;
-    background: #ececf5;
+    background: #edf4fc;
     font-weight: 640;
     line-height: 1.2;
   }
   .summary small {
     display: block;
-    color: #58576f;
+    color: #475c75;
     font-weight: 450;
   }
   .summary b {
     padding: 10px 18px 8px;
     border-radius: 20px;
-    background: #3331a1;
+    background: #123667;
     color: #fff;
     font-weight: 600;
   }
@@ -612,7 +608,7 @@
     display: block;
     height: 27px;
     padding: 3px 18px;
-    color: #58576f;
+    color: #475c75;
     font-size: 0.85rem;
     line-height: 1.4;
   }
@@ -651,7 +647,7 @@
   }
   .album small {
     display: block;
-    color: #58576f;
+    color: #475c75;
     font-weight: 450;
   }
   .switch {
@@ -660,7 +656,7 @@
     height: 27px;
     padding: 3px;
     border-radius: 14px;
-    background: #cbcad8;
+    background: #c3d3e6;
     transition: background-color var(--motion-base);
   }
   .switch :global(svg) {
@@ -675,11 +671,11 @@
       color var(--motion-base);
   }
   .switch:global(.on) {
-    background: #3331a1;
+    background: #123667;
   }
   .switch:global(.on) :global(svg) {
     translate: 19px 0;
-    color: #3331a1;
+    color: #123667;
   }
 
   .planet {
@@ -694,11 +690,11 @@
     overflow: visible;
   }
   .planet circle {
-    fill: color-mix(in srgb, #fff calc(var(--night, 0) * 100%), #3331a1);
+    fill: var(--accent);
   }
   .belt {
     fill: none;
-    stroke: #8eecdf;
+    stroke: var(--ring);
     stroke-width: 7;
     stroke-linecap: round;
   }
@@ -706,7 +702,7 @@
     grid-area: 1 / 1;
     z-index: 1;
     margin-top: -46px;
-    color: #15142e;
+    color: var(--on-accent);
     font-size: 2.5rem;
     font-stretch: 84%;
     font-weight: 680;
@@ -720,7 +716,7 @@
   .window {
     width: 624px;
     height: 372px;
-    border: 9px solid #15142e;
+    border: 9px solid #0c1d36;
     border-radius: 18px 18px 0 0;
     background: #fff;
     overflow: hidden;
@@ -731,15 +727,15 @@
     gap: 7px;
     height: 44px;
     padding: 0 14px;
-    background: #ececf5;
-    color: #58576f;
+    background: #edf4fc;
+    color: #475c75;
     font-size: 0.9rem;
   }
   .address i {
     width: 10px;
     height: 10px;
     border-radius: 50%;
-    background: #c3c2d6;
+    background: #b8cce3;
   }
   .address span {
     flex: 1;
@@ -766,8 +762,8 @@
     height: 20px;
     margin: 0 -58px;
     border-radius: 3px 3px 16px 16px;
-    background: linear-gradient(#34325f, #15142e);
-    box-shadow: 0 34px 44px -20px rgb(21 20 46 / 0.5);
+    background: linear-gradient(#27476b, #0c1d36);
+    box-shadow: 0 34px 44px -20px rgb(12 29 54 / 0.5);
   }
 
   .progress {

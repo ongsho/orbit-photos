@@ -1,6 +1,6 @@
 /* Orbit's public, account and sign-in look. Everything is scoped to .orbit-ui.
  * Anek is one type family drawn for Bangla and Latin together (SIL OFL, fonts/OFL.txt).
- * Colours come from static/orbit.svg: indigo for actions, mint for "backed up", mango for the current pick. */
+ * Colours come from static/orbit.svg: navy for actions, sky blue for the ring, solar amber for highlights. */
 @font-face {
   font-family: 'Anek Orbit';
   src: url('./fonts/anek-latin.woff2') format('woff2-variations');
@@ -20,18 +20,20 @@
 }
 
 .orbit-ui {
-  --paper-day: #ffffff;
+  --paper-day: #f8fbff;
+  --orbit-sky: #e1efff;
+  --star: 36 102 173;
   --paper: var(--paper-day);
   --head: 72px;
-  --ink: #15142e;
-  --muted: #58576f;
-  --line: #dcdce7;
-  --wash: #f3f3f9;
-  --accent: #3331a1;
-  --accent-hover: #26247f;
+  --ink: #0c1d36;
+  --muted: #475c75;
+  --line: #d4e1ef;
+  --wash: #edf4fc;
+  --accent: #123667;
+  --accent-hover: #092449;
   --on-accent: #ffffff;
-  --mint: #8eecdf;
-  --mango: #ffb755;
+  --ring: #71ceff;
+  --mango: #ffb332;
   --edge: clamp(1.1rem, 4.4vw, 4.5rem);
   background: var(--paper);
   color: var(--ink);
@@ -41,24 +43,18 @@
   accent-color: var(--accent);
 }
 .dark .orbit-ui {
-  --paper-day: #0f0e1b;
-  --ink: #f2f1f8;
-  --muted: #aeadc2;
-  --line: #2f2e47;
-  --wash: #1a192b;
-  --accent: #bcbaff;
-  --accent-hover: #d6d5ff;
-  --on-accent: #15142e;
+  --paper-day: #091425;
+  --orbit-sky: #102b51;
+  --star: 230 245 255;
+  --ink: #f1f7ff;
+  --muted: #afc1d8;
+  --line: #29405d;
+  --wash: #13243b;
+  --accent: #a7d5ff;
+  --accent-hover: #cde7ff;
+  --on-accent: #0c1d36;
   color-scheme: dark;
 }
-/* While the film on the home page is in its night scene (class set by OrbitHero). */
-.orbit-ui.night :is(.site-head, .film) {
-  --ink: #ffffff;
-  --muted: #c4c3e6;
-  --line: #4a48a0;
-  --accent: #bcbaff;
-}
-
 .orbit-ui[lang='bn'] {
   line-height: 1.7;
 }

@@ -373,7 +373,7 @@
     margin-top: 1.4rem;
     border-color: #fff;
     background: #fff;
-    color: #15142e;
+    color: #0c1d36;
   }
   .page #android {
     border-radius: 14px;

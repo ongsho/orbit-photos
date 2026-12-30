@@ -12,5 +12,6 @@ export const blend = (from: number, to: number, amount: number) => from + (to - 
 /** 0 at both ends and 1 half way: the height of a thrown path. */
 export const arc = (x: number) => Math.sin(Math.PI * x);
 
-/** The page's paper colour on its way to Orbit's night sky. */
-export const mixColor = (night: number) => `color-mix(in srgb, #17164f ${(night * 100).toFixed(1)}%, var(--paper-day))`;
+/** The page's paper colour on its way to Orbit's sky in the active theme. */
+export const mixColor = (night: number) =>
+  `color-mix(in srgb, var(--orbit-sky) ${(night * 100).toFixed(1)}%, var(--paper-day))`;
