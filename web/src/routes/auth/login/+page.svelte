@@ -1,5 +1,6 @@
 <script lang="ts">
   import AuthPageLayout from '#lib/components/layouts/AuthPageLayout.svelte';
+  import { orbitLanguage } from '#lib/gallery/orbit/language.svelte.ts';
   import { eventManager } from '#lib/managers/event-manager.svelte.ts';
   import { loginMutation } from '#lib/queries/auth.query.ts';
   import { MutationCancelledError, createMutation, createPreloadedQuery } from '#lib/queries/client.ts';
@@ -25,6 +26,7 @@
 
   let { data }: Props = $props();
 
+  const bn = $derived(orbitLanguage.bn);
   let email = $state('');
   let password = $state('');
   let oauthError = $state('');
@@ -147,7 +149,7 @@
   </div>
 {/snippet}
 
-<AuthPageLayout title={data.meta.title}>
+<AuthPageLayout title={bn ? 'লগইন' : data.meta.title}>
   <Stack gap={4}>
     {#if publicConfig.server.loginPageMessage}
       <Alert color="primary" class="mb-6">
@@ -162,15 +164,17 @@
           <Alert color="danger" title={errorMessage} closable />
         {/if}
 
-        <Field label={$t('email')} required="indicator">
+        <Field label={bn ? 'ইমেইল' : $t('email')} required="indicator">
           <Input id="email" name="email" type="email" autocomplete="email" bind:value={email} />
         </Field>
 
-        <Field label={$t('password')} required="indicator">
+        <Field label={bn ? 'পাসওয়ার্ড' : $t('password')} required="indicator">
           <PasswordInput id="password" bind:value={password} autocomplete="current-password" />
         </Field>
 
-        <Button type="submit" size="large" shape="round" fullWidth {loading} class="mt-6">{$t('to_login')}</Button>
+        <Button type="submit" size="large" shape="round" fullWidth {loading} class="mt-6">
+          {bn ? 'লগইন' : $t('to_login')}
+        </Button>
       </form>
     {/if}
 
@@ -218,5 +222,9 @@
     {#if !publicConfig.passwordLogin.enabled && !passkeyEnabled && !publicConfig.oauth.enabled}
       <Alert color="warning" title={$t('login_has_been_disabled')} />
     {/if}
+    <div class="flex flex-wrap justify-between gap-3">
+      <a class="link" href="/register">{bn ? 'অ্যাকাউন্ট খুলুন' : 'Create an account'}</a>
+      <a class="link" href="/forgot-password">{bn ? 'পাসওয়ার্ড ভুলে গেছেন?' : 'Forgot password?'}</a>
+    </div>
   </Stack>
 </AuthPageLayout>

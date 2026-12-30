@@ -1,5 +1,6 @@
 import com.android.build.api.artifact.SingleArtifact
 import groovy.json.JsonSlurper
+import java.net.URI
 import de.opennoodle.gallery.buildlogic.ApkSizeReport
 import de.opennoodle.gallery.buildlogic.LicenseList
 import de.opennoodle.gallery.buildlogic.NativeAlignmentCheck
@@ -22,8 +23,16 @@ android {
   testOptions { unitTests.isIncludeAndroidResources = true }
   compileSdk = 36
   defaultConfig {
-    // The preview installs beside the Flutter app; the native release workflow builds the store app's id instead.
-    applicationId = env("GALLERY_ANDROID_APPLICATION_ID").orElse("de.opennoodle.gallery.preview").get()
+    val environment = env("ORBIT_ENV").orElse("production").get()
+    require(environment in listOf("development", "staging", "production"))
+    val domain = env("APP_DOMAIN").orElse("photos.example.com").get()
+    val host = if (environment == "production") domain else "$environment.$domain"
+    val url = env("ORBIT_API_URL").orElse(if (environment == "production") env("APP_URL").orElse("https://$host").get() else "https://$host").get()
+    require(URI(url).scheme == "https" && URI(url).host != null)
+    applicationId = env("ANDROID_APPLICATION_ID").orElse("com.devxbd.orbitphotos").get() + if (environment == "production") "" else ".$environment"
+    manifestPlaceholders["orbitHost"] = URI(url).host
+    buildConfigField("String", "ORBIT_URL", groovy.json.JsonOutput.toJson(url))
+    resValue("string", "app_name", env("APP_NAME").orElse("Orbit Photos").get())
     minSdk = 30
     targetSdk = 36
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
@@ -71,7 +80,7 @@ android {
   }
   // The language can be changed inside the app; every one has to be there.
   bundle { language { enableSplit = false } }
-  buildFeatures { buildConfig = true }
+  buildFeatures { buildConfig = true; resValues = true }
   packaging { resources.excludes += setOf("META-INF/*.version", "DebugProbesKt.bin", "kotlin/**", "META-INF/*.kotlin_module") }
   lint {
     warningsAsErrors = true

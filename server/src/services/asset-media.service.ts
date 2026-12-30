@@ -155,25 +155,28 @@ export class AssetMediaService extends BaseService {
         );
       }
 
-      asset = await this.assetRepository.create({
-        ownerId: auth.user.id,
-        libraryId: null,
+      asset = await this.assetRepository.create(
+        {
+          ownerId: auth.user.id,
+          libraryId: null,
 
-        checksum: file.checksum,
-        checksumAlgorithm: ChecksumAlgorithm.sha1File,
-        originalPath: file.originalPath,
+          checksum: file.checksum,
+          checksumAlgorithm: ChecksumAlgorithm.sha1File,
+          originalPath: file.originalPath,
 
-        fileCreatedAt: dto.fileCreatedAt,
-        fileModifiedAt: dto.fileModifiedAt,
-        localDateTime: dto.fileCreatedAt,
+          fileCreatedAt: dto.fileCreatedAt,
+          fileModifiedAt: dto.fileModifiedAt,
+          localDateTime: dto.fileCreatedAt,
 
-        type: mimeTypes.assetType(file.originalPath),
-        isFavorite: dto.isFavorite,
-        duration: dto.duration || null,
-        visibility: dto.visibility ?? AssetVisibility.Timeline,
-        livePhotoVideoId: dto.livePhotoVideoId,
-        originalFileName: dto.filename || file.originalName,
-      });
+          type: mimeTypes.assetType(file.originalPath),
+          isFavorite: dto.isFavorite,
+          duration: dto.duration || null,
+          visibility: dto.visibility ?? AssetVisibility.Timeline,
+          livePhotoVideoId: dto.livePhotoVideoId,
+          originalFileName: dto.filename || file.originalName,
+        },
+        file.size,
+      );
 
       if (dto.metadata?.length) {
         await this.assetRepository.upsertMetadata(asset.id, dto.metadata);
@@ -193,6 +196,9 @@ export class AssetMediaService extends BaseService {
         lockedPropertiesBehavior: 'override',
       });
       await this.backendMedia.moveUploadToBackend(asset, file, sidecarFile);
+      if (!(await this.galleryRepositories.orbitRepository.commit(asset.id, auth.user.id, file.size))) {
+        throw new BadRequestException('Storage settlement failed');
+      }
 
       await this.jobRepository.queue({ name: JobName.AssetExtractMetadata, data: { id: asset.id, source: 'upload' } });
 

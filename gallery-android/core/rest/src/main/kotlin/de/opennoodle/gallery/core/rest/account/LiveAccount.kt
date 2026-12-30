@@ -105,7 +105,7 @@ class LiveAccount(
     sessions.run(session, {
       coroutineScope {
         val user = async { transport(session).read(listOf("users", "me"), AccountUser.serializer()) }
-        val storage = async { transport(session).read(listOf("server", "storage"), ServerStorage.serializer()) }
+        val storage = async { transport(session).read(listOf("orbit", "entitlements"), OrbitEntitlements.serializer()) }
         AccountFacts(user.await()?.plain(), storage.await()?.plain())
       }
     }) { read ->
@@ -137,7 +137,7 @@ class LiveAccount(
 
   private fun AccountUser.plain() = copy(name = ServerText.line(name), email = ServerText.line(email))
 
-  private fun ServerStorage.plain() = copy(diskUse = ServerText.line(diskUse), diskSize = ServerText.line(diskSize))
+  private fun OrbitEntitlements.plain() = copy(plan = plan.copy(name = ServerText.line(plan.name)))
 
   /** A picture that cannot be read now leaves the one there is. */
   private suspend fun fetched(session: Session, user: AccountUser): ByteArray? = try {
@@ -161,6 +161,6 @@ class LiveAccount(
   }
 
   private companion object {
-    const val FACTS = "account"
+    const val FACTS = "orbit-account-v1"
   }
 }

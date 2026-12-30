@@ -770,20 +770,23 @@ export class MetadataService extends BaseService {
       if (!motionAsset) {
         try {
           const motionAssetId = this.cryptoRepository.randomUUID();
-          motionAsset = await this.assetRepository.create({
-            id: motionAssetId,
-            libraryId: asset.libraryId,
-            type: AssetType.Video,
-            fileCreatedAt: dates.dateTimeOriginal,
-            fileModifiedAt: stats.mtime,
-            localDateTime: dates.localDateTime,
-            checksum,
-            checksumAlgorithm: ChecksumAlgorithm.sha1File,
-            ownerId: asset.ownerId,
-            originalPath: getMotionVideoPath(asset, motionAssetId),
-            originalFileName: `${parse(asset.originalFileName).name}.mp4`,
-            visibility: AssetVisibility.Hidden,
-          });
+          motionAsset = await this.assetRepository.create(
+            {
+              id: motionAssetId,
+              libraryId: asset.libraryId,
+              type: AssetType.Video,
+              fileCreatedAt: dates.dateTimeOriginal,
+              fileModifiedAt: stats.mtime,
+              localDateTime: dates.localDateTime,
+              checksum,
+              checksumAlgorithm: ChecksumAlgorithm.sha1File,
+              ownerId: asset.ownerId,
+              originalPath: getMotionVideoPath(asset, motionAssetId),
+              originalFileName: `${parse(asset.originalFileName).name}.mp4`,
+              visibility: AssetVisibility.Hidden,
+            },
+            video.byteLength,
+          );
 
           isNewMotionAsset = true;
 
@@ -851,6 +854,12 @@ export class MetadataService extends BaseService {
 
       // write extracted motion video to disk, especially if the encoded-video folder has been deleted
       const isWritten = await this.backendMedia.writeFileIfMissing(motionAsset.originalPath, video, 'video/mp4');
+      if (
+        isNewMotionAsset &&
+        !(await this.galleryRepositories.orbitRepository.commit(motionAsset.id, asset.ownerId, video.byteLength))
+      ) {
+        throw new Error('Motion storage settlement failed');
+      }
       if (isWritten) {
         this.logger.log(`Wrote motion photo video to ${motionAsset.originalPath}`);
 

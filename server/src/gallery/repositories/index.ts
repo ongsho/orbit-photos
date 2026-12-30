@@ -10,6 +10,7 @@ import { GalleryPersonRepository } from 'src/gallery/repositories/gallery-person
 import { GallerySyncRepository } from 'src/gallery/repositories/gallery-sync.repository.js';
 import { ImageAdjustRepository } from 'src/gallery/repositories/image-adjust.repository.js';
 import { MemoryRuleAssetRepository } from 'src/gallery/repositories/memory-rule-asset.repository.js';
+import { OrbitRepository } from 'src/gallery/repositories/orbit.repository.js';
 import { PersonCoverRepository } from 'src/gallery/repositories/person-cover.repository.js';
 import { PetFaceRepository } from 'src/gallery/repositories/pet-face.repository.js';
 import { QueueMaintenanceRepository } from 'src/gallery/repositories/queue-maintenance.repository.js';
@@ -53,6 +54,7 @@ export const GALLERY_REPOSITORY_DEPENDENCIES = [
   FaceSearchRepository,
   GallerySyncRepository,
   VideoTrimRepository,
+  OrbitRepository,
   StorageUsageRepository,
   GalleryDuplicateRepository,
   GalleryAssetRepository,
@@ -90,6 +92,7 @@ export class GalleryRepositories {
     public faceSearchRepository: FaceSearchRepository,
     public gallerySyncRepository: GallerySyncRepository,
     public videoTrimRepository: VideoTrimRepository,
+    public orbitRepository: OrbitRepository,
     public storageUsageRepository: StorageUsageRepository,
     public galleryDuplicateRepository: GalleryDuplicateRepository,
     public galleryAssetRepository: GalleryAssetRepository,

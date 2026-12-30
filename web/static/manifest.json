@@ -1,25 +1,18 @@
 {
   "background_color": "#ffffff",
-  "description": "Self-hosted photo and video backup solution directly from your mobile phone.",
+  "description": "Photo and video gallery",
   "dir": "auto",
   "display": "standalone",
   "icons": [
     {
-      "purpose": "any maskable",
-      "sizes": "192x192",
-      "src": "manifest-icon-192.maskable.png",
-      "type": "image/png"
-    },
-    {
-      "purpose": "any maskable",
-      "sizes": "512x512",
-      "src": "manifest-icon-512.maskable.png",
-      "type": "image/png"
+      "sizes": "any",
+      "src": "/orbit.svg",
+      "type": "image/svg+xml"
     }
   ],
   "lang": "en",
-  "name": "Immich",
-  "short_name": "Immich",
+  "name": "Orbit Photos",
+  "short_name": "Orbit",
   "shortcuts": [
     {
       "name": "Photos",

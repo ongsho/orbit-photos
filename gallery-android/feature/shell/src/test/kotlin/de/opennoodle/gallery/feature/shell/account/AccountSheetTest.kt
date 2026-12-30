@@ -32,7 +32,6 @@ import de.opennoodle.gallery.core.api.UnverifiedNetwork
 import de.opennoodle.gallery.core.model.Policy
 import de.opennoodle.gallery.core.model.Route
 import de.opennoodle.gallery.core.rest.account.Usage
-import de.opennoodle.gallery.core.rest.connect.VersionNotice
 import de.opennoodle.gallery.feature.shell.BackupBadge
 import de.opennoodle.gallery.feature.shell.BackupSlot
 import de.opennoodle.gallery.feature.shell.BackupTrouble
@@ -56,7 +55,7 @@ class AccountSheetTest {
   private var state by mutableStateOf(
     AccountState(
       "Anna", "anna@example.org", "pink", null, Policy(), ServerLink("https://photos.example.org", ServerState.Reachable),
-      Usage("48.0 GiB", "100.0 GiB", .48f), "0.1.0 build.1", "5.11.1", null, null,
+      Usage("5 GB", "20 GB", .25f, "Standard"), "0.1.0 build.1",
     ),
   )
   private val done = mutableListOf<String>()
@@ -102,9 +101,15 @@ class AccountSheetTest {
   private fun assertGone(tag: String) = compose.onAllNodesWithTag(tag).assertCountEquals(0)
 
   @Test
+  fun `account hides server details`() {
+    show()
+    for (text in listOf("https://photos.example.org", "5.11.1", "Server Storage")) compose.onAllNodesWithText(text).assertCountEquals(0)
+  }
+
+  @Test
   fun `it says who is signed in and where`() {
     show()
-    for (text in listOf("Anna", "anna@example.org", "https://photos.example.org", "0.1.0 build.1", "5.11.1", "48.0 GiB of 100.0 GiB used", "Server Online")) {
+    for (text in listOf("Anna", "anna@example.org", "Standard", "0.1.0 build.1", "5 GB of 20 GB used")) {
       compose.onNodeWithText(text).performScrollTo().assertIsDisplayed()
     }
     assertGone("notice:ServerOutOfDate")
@@ -113,10 +118,10 @@ class AccountSheetTest {
 
   @Test
   fun `what is not known yet leaves no gap and no nonsense`() {
-    state = state.copy(email = "", link = null, usage = null, serverVersion = null)
+    state = state.copy(email = "", link = null, usage = null)
     show()
     assertGone("storage")
-    compose.onNodeWithText("–").assertIsDisplayed()
+    compose.onAllNodesWithText("–").assertCountEquals(0)
   }
 
   @Test
@@ -143,18 +148,11 @@ class AccountSheetTest {
   }
 
   @Test
-  fun `the notices, and where they lead`() {
+  fun `free has an explicit zero cloud limit`() {
+    state = state.copy(usage = Usage("0 GB", "0 GB", 0f, "Free"))
     show()
-    for ((notice, text) in listOf(
-      VersionNotice.ServerOutOfDate to "Server update is available", VersionNotice.AppOutOfDate to "App update is available",
-      VersionNotice.Unknown to "Unable to check app or server version",
-    )) {
-      state = state.copy(notice = notice, latestVersion = "5.12.0")
-      compose.onNodeWithText(text).performScrollTo().assertIsDisplayed()
-      if (notice == VersionNotice.Unknown) assertGone("view-release") else tap("view-release")
-    }
-    compose.onNodeWithText("5.12.0").performScrollTo().assertIsDisplayed()
-    assertEquals(listOf("view Releases", "view Releases"), done)
+    compose.onNodeWithText("Free").performScrollTo().assertIsDisplayed()
+    compose.onNodeWithText("0 GB of 0 GB used").performScrollTo().assertIsDisplayed()
   }
 
   @Test
@@ -215,7 +213,7 @@ class AccountSheetTest {
     state = state.copy(link = ServerLink("http://nas", ServerState.Reachable, notThisServer = true))
     compose.onNodeWithText("Another server answers at this address").assertIsDisplayed()
     for ((link, text) in listOf(
-      ServerLink("nas", ServerState.Unreachable, offline = true) to "Offline", ServerLink("nas", ServerState.Unreachable) to "Server Offline",
+      ServerLink("nas", ServerState.Unreachable, offline = true) to "Offline", ServerLink("nas", ServerState.Unreachable) to "Offline",
     )) {
       state = state.copy(link = link)
       compose.onNodeWithText(text).performScrollTo().assertIsDisplayed()

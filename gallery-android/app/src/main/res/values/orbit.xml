@@ -1,0 +1,6 @@
+<resources>
+  <string name="orbit_memories">Keep your memories safe</string>
+  <string name="orbit_backup">Upgrade your storage plan to automatically back up your photos and videos. Choose albums and enable backup when ready.</string>
+  <string name="orbit_unavailable">Storage status unavailable. Your local gallery is still available.</string>
+  <string name="orbit_back">Back</string>
+</resources>

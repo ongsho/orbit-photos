@@ -12,6 +12,7 @@ import { ResumeUploadDto, StartUploadDto } from 'src/dtos/asset-upload.dto.js';
 import { AuthDto } from 'src/dtos/auth.dto.js';
 import { SystemConfig } from 'src/dtos/config.dto.js';
 import { AssetType, ImmichWorker, JobName, JobStatus, QueueName, StorageFolder } from 'src/enum.js';
+import { reconcileOrbit } from 'src/gallery/utils/orbit-reconcile.js';
 import type { ArgOf } from 'src/repositories/event.repository.js';
 import { BaseService } from 'src/services/base.service.js';
 import type { JobOf } from 'src/types.js';
@@ -280,6 +281,7 @@ export class AssetUploadService extends BaseService {
   async removeStaleUploads(): Promise<void> {
     const config = await this.getConfig({ withCache: false });
     const createdBefore = DateTime.now().minus({ seconds: config.upload.maxAge }).toJSDate();
+    await reconcileOrbit(this.galleryRepositories.orbitRepository, this.logger);
     const uploads = this.assetJobRepository.streamForAssetUploadCleanupJob(createdBefore);
     for await (const batch of batched(uploads)) {
       await this.jobRepository.queueAll(batch.map((data) => ({ name: JobName.AssetUploadCleanup, data })));
@@ -346,6 +348,12 @@ export class AssetUploadService extends BaseService {
       throw new BadRequestException('File on server does not match provided checksum');
     }
 
+    const size = await this.getCurrentOffset(path);
+    const pending = await this.getUpload(auth, id);
+    if (!pending || pending.size !== size) {
+      if (pending && pending.size !== null) await this.onCancel(id, path);
+      throw new BadRequestException('Incorrect upload size');
+    }
     await this.storageRepository.utimes(path, new Date(), fileModifiedAt);
 
     this.logger.log(`Completing upload for asset ${id}`);
@@ -360,7 +368,16 @@ export class AssetUploadService extends BaseService {
       return { id: duplicateId, status: AssetMediaStatus.DUPLICATE };
     }
 
-    await this.backendMedia.moveResumableUploadToBackend({ id, ownerId: auth.user.id }, path);
+    try {
+      await this.backendMedia.moveResumableUploadToBackend({ id, ownerId: auth.user.id }, path);
+      if (!(await this.galleryRepositories.orbitRepository.commit(id, auth.user.id, size))) {
+        throw new BadRequestException('Storage settlement failed');
+      }
+    } catch (error) {
+      await this.assetRepository.remove({ id });
+      await this.userRepository.updateUsage(auth.user.id, -size);
+      throw error;
+    }
     await this.eventRepository.emit('AssetCreate', { asset: { id, ownerId: auth.user.id } });
     const promises = [this.jobRepository.queue({ name: JobName.AssetExtractMetadata, data: { id, source: 'upload' } })];
     if (motionId) {

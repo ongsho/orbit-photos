@@ -1,4 +1,4 @@
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import type { Readable } from 'node:stream';
@@ -129,12 +129,12 @@ describe(BackendMediaServer.name, () => {
       expect(move).toHaveBeenCalledWith(asset, { originalPath: '/upload/asset-1.jpg' }, undefined);
     });
 
-    it('keeps the finished upload on disk when the move fails', async () => {
+    it('rejects settlement when the remote move fails', async () => {
       vi.spyOn(StorageService, 'getWriteBackend').mockReturnValue({ put: vi.fn() } as any);
       mocks.storage.checkFileExists.mockResolvedValue(false);
       vi.spyOn(sut, 'moveUploadToBackend').mockRejectedValue(new Error('S3 down'));
 
-      await expect(sut.moveResumableUploadToBackend(asset, '/upload/asset-1.jpg')).resolves.toBeUndefined();
+      await expect(sut.moveResumableUploadToBackend(asset, '/upload/asset-1.jpg')).rejects.toThrow('S3 down');
     });
   });
 
@@ -172,7 +172,7 @@ describe(BackendMediaServer.name, () => {
     let bucket: Map<string, Buffer>;
     let row: { originalPath: string; sidecarPath?: string };
     let deleted: Set<string>;
-    let backend: { put: any; delete: any; exists: any };
+    let backend: { stat: (key: string) => Promise<{ size: number }>; put: any; delete: any; exists: any };
 
     const readAll = async (data: Readable | Buffer) => {
       if (Buffer.isBuffer(data)) {
@@ -209,7 +209,9 @@ describe(BackendMediaServer.name, () => {
       row = { originalPath: localOriginal, sidecarPath: withSidecar ? localSidecar : undefined };
       deleted = new Set();
 
+      mocks.storage.stat.mockImplementation((path: string) => stat(path));
       backend = {
+        stat: async (key: string) => ({ size: bucket.get(key)!.length }),
         put: vi.fn(async (key: string, data: Readable | Buffer) => {
           const bytes = await readAll(data);
           if ((fault === 'originalPut' && key === originalKey) || (fault === 'sidecarPut' && key === sidecarKey)) {
@@ -349,13 +351,23 @@ describe(BackendMediaServer.name, () => {
         expectRowsResolve({ withSidecar: true });
       });
 
+      it('rejects a truncated S3 object before updating paths or removing the original', async () => {
+        await setUp({ kind: 'resumable', withSidecar: false });
+        backend.stat = async () => ({ size: 1 });
+        await expect(sut.moveResumableUploadToBackend(asset, localOriginal)).rejects.toThrow(
+          'Stored object length mismatch',
+        );
+        expect(mocks.galleryAsset.saveUploadMove).not.toHaveBeenCalled();
+        expectNothingDeleted();
+      });
+
       it.each<Fault>(['originalPut', 'originalPutStoresThenThrows', 'sidecarPut'])(
         'a failed upload (%s) changes no row, deletes nothing and keeps every object it sent',
         async (fault) => {
           await setUp({ kind: 'resumable', withSidecar: true, fault });
           const before = bucket.keys().toArray();
 
-          await expect(sut.moveResumableUploadToBackend(asset, localOriginal)).resolves.toBeUndefined();
+          await expect(sut.moveResumableUploadToBackend(asset, localOriginal)).rejects.toThrow();
 
           expect(row).toEqual({ originalPath: localOriginal, sidecarPath: localSidecar });
           expect(mocks.galleryAsset.saveUploadMove).not.toHaveBeenCalled();
@@ -373,7 +385,7 @@ describe(BackendMediaServer.name, () => {
           otherWriter: { originalPath: '/elsewhere/2024/IMG_1.jpg' },
         });
 
-        await expect(sut.moveResumableUploadToBackend(asset, localOriginal)).resolves.toBeUndefined();
+        await expect(sut.moveResumableUploadToBackend(asset, localOriginal)).rejects.toThrow();
 
         expect(row).toEqual({ originalPath: '/elsewhere/2024/IMG_1.jpg', sidecarPath: localSidecar });
         expect(bucket.keys().toArray().toSorted()).toEqual([originalKey, sidecarKey].toSorted());
@@ -387,7 +399,7 @@ describe(BackendMediaServer.name, () => {
       it('deletes nothing when the save has an unknown outcome', async () => {
         await setUp({ kind: 'resumable', withSidecar: true, fault: 'saveThrows' });
 
-        await expect(sut.moveResumableUploadToBackend(asset, localOriginal)).resolves.toBeUndefined();
+        await expect(sut.moveResumableUploadToBackend(asset, localOriginal)).rejects.toThrow();
 
         expect(bucket.keys().toArray().toSorted()).toEqual([originalKey, sidecarKey].toSorted());
         expectNothingDeleted();

@@ -43,7 +43,7 @@ const expectedSidecarKey = 'upload/user-id/id/_1/id_1.xmp';
 describe('AssetMediaService.uploadAsset on an S3 write backend', () => {
   let sut: AssetMediaService;
   let mocks: ServiceMocks;
-  let s3Backend: { put: ReturnType<typeof vi.fn>; delete: ReturnType<typeof vi.fn> };
+  let s3Backend: { stat: ReturnType<typeof vi.fn>; put: ReturnType<typeof vi.fn>; delete: ReturnType<typeof vi.fn> };
   let previousS3Backend: unknown;
   let previousWriteBackendType: unknown;
 
@@ -53,7 +53,11 @@ describe('AssetMediaService.uploadAsset on an S3 write backend', () => {
 
   beforeEach(() => {
     ({ sut, mocks } = newTestService(AssetMediaService));
-    s3Backend = { put: vi.fn().mockResolvedValue(void 0), delete: vi.fn().mockResolvedValue(void 0) };
+    s3Backend = {
+      stat: vi.fn().mockResolvedValue({ size: newFile().size }),
+      put: vi.fn().mockResolvedValue(void 0),
+      delete: vi.fn().mockResolvedValue(void 0),
+    };
     previousS3Backend = (storageBackends as any).s3Backend;
     previousWriteBackendType = (storageBackends as any).writeBackendType;
     (storageBackends as any).s3Backend = s3Backend;

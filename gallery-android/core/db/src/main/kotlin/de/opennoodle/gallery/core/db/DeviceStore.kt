@@ -191,7 +191,7 @@ class DeviceStore(private val db: CoreDatabase, private val zone: () -> ZoneId =
 
     /** What shows and can be read. */
     private const val SHOWN = "(SELECT a.album_key FROM device_album a $CHOICES " +
-      "WHERE (c.selection = 'selected' OR (a.is_camera = 1 AND c.selection IS NOT 'excluded')) " +
+      "WHERE (?1 IS NOT NULL OR a.is_camera = 1) " +
       "AND a.volume NOT IN (SELECT volume FROM device_missing_volume))"
 
     private const val ALBUMS = """

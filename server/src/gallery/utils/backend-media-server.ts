@@ -382,7 +382,7 @@ export class BackendMediaServer {
   */
   async moveUploadToBackend(
     asset: { id: string; ownerId: string },
-    file: Pick<UploadFile, 'originalPath'>,
+    file: Pick<UploadFile, 'originalPath'> & { size?: number },
     sidecarFile?: Pick<UploadFile, 'originalPath'>,
   ) {
     const writeBackend = await this.getRemoteWriteBackend();
@@ -408,6 +408,10 @@ export class BackendMediaServer {
       await writeBackend.put(key, createReadStream(file.originalPath), {
         contentType: mimeTypes.lookup(file.originalPath),
       });
+      const expected = file.size ?? (await this.deps.storageRepository.stat(file.originalPath)).size;
+      if ((await writeBackend.stat(key)).size !== expected) {
+        throw new Error('Stored object length mismatch');
+      }
       if (sidecar) {
         sent.push(sidecar.to);
         await writeBackend.put(sidecar.to, createReadStream(sidecar.from));
@@ -487,13 +491,7 @@ export class BackendMediaServer {
 
   /**
   Resumable uploads (immich-34070) finish on disk in the upload folder, as multipart uploads do, but after the asset
-  row exists. Move them to the write backend the same way. A sidecar sits next to the file as `<path>.xmp`. A failed
-  move is logged rather than failing an upload the client already finished, and the asset is where its row says: on
-  disk, unless another writer moved it, or a save whose outcome was unknown had in fact committed. The objects it sent
-  stay in the bucket. The original's object is at the key a storage migration to S3 computes for the local file, so
-  that migration adopts it. The sidecar's key (`<id>.xmp`) is not the key that migration computes for the local
-  `<path>.xmp` (`<id><ext>.xmp`), so a kept sidecar object is found only by the sidecar check's `<dir>/<name>.xmp`
-  candidate, beside the original's key.
+  row exists. Propagate failures before quota settlement. Keep potentially adopted keys on ambiguous failures.
   */
   async moveResumableUploadToBackend(asset: { id: string; ownerId: string }, path: string) {
     if (!(await this.getRemoteWriteBackend())) {
@@ -510,6 +508,7 @@ export class BackendMediaServer {
       );
     } catch (error: Error | any) {
       this.deps.logger.error(`Failed to move upload ${asset.id} to the storage backend: ${error}`, error?.stack);
+      throw error;
     }
   }
 

@@ -1,0 +1,57 @@
+name: orbit-photos
+services:
+  immich-server:
+    image: orbit-photos/server:${ORBIT_TAG:-dev}
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    env_file:
+      - ${ORBIT_ENV_FILE:-.env.orbit}
+    environment:
+      DB_HOSTNAME: database
+      REDIS_HOSTNAME: redis
+      TZ: UTC
+    ports:
+      - "127.0.0.1:${ORBIT_PORT:-2283}:2283"
+    volumes:
+      - media:/data
+      - cache:/cache
+    depends_on:
+      database:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+  database:
+    image: ghcr.io/immich-app/postgres:19-vectorchord1.5.0
+    environment:
+      POSTGRES_USER: ${DB_USERNAME:?DB_USERNAME required}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD required}
+      POSTGRES_DB: ${DB_DATABASE_NAME:?DB_DATABASE_NAME required}
+      POSTGRES_INITDB_ARGS: --data-checksums
+    volumes:
+      - database:/var/lib/postgresql
+    shm_size: 128mb
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      retries: 15
+    restart: unless-stopped
+  redis:
+    image: docker.io/valkey/valkey:9@sha256:3add1a336a920ea54770a001ab6feb3da5fceea96a40373a3a2cd469b815f0b7
+    volumes:
+      - queue:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+    restart: unless-stopped
+  immich-machine-learning:
+    image: ghcr.io/open-noodle/gallery-ml:v6.0.1
+    volumes:
+      - models:/cache
+    restart: unless-stopped
+volumes:
+  database:
+  media:
+  cache:
+  queue:
+  models:

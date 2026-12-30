@@ -189,9 +189,9 @@ class DatabaseTimelinesTest {
   }
 
   @Test
-  fun `the phone's photos show with nobody signed in, and as the account chose after a 401`() = scene {
+  fun `the phone's photos show with nobody signed in, including albums excluded from backup after a 401`() = scene {
     world.album("camera", camera = true)
-    world.album("downloads", AlbumSelection.Selected)
+    world.album("downloads", AlbumSelection.Excluded)
     world.file("photo", "camera", at = "2024-01-02T12:00:00Z")
     world.file("chosen", "downloads")
     session.value = SessionState.SignedOut

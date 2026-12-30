@@ -184,6 +184,7 @@ class Cloud(private val isGallery: Boolean = true) : Dispatcher(), AutoCloseable
     val user = users.values.firstOrNull { client.startsWith("${it.token}-") && client !in ended } ?: return error(401, "Invalid user token")
     val parts = path.trim('/').split('/')
     return when {
+      path == "/orbit/entitlements" -> json(data("features" to data("cloudUpload" to true), "storage" to data("availableBytes" to ((user.quota ?: Long.MAX_VALUE) - used(user)))))
       path == "/users/me" -> json(data("id" to user.id, "quotaSizeInBytes" to user.quota, "quotaUsageInBytes" to used(user)))
       path == "/server/features" -> ok("syncRequestTypes" to JsonArray(listOf("AssetsV2", "StacksV1", "AlbumsV2", "UsersV1").map(::JsonPrimitive)))
       path == "/server/media-types" -> types?.let {

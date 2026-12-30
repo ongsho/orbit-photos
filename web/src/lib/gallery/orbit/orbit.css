@@ -1,0 +1,170 @@
+/* Orbit's public, account and sign-in look. Everything is scoped to .orbit-ui.
+ * Anek is one type family drawn for Bangla and Latin together (SIL OFL, fonts/OFL.txt).
+ * Colours come from static/orbit.svg: indigo for actions, mint for "backed up", mango for the current pick. */
+@font-face {
+  font-family: 'Anek Orbit';
+  src: url('./fonts/anek-latin.woff2') format('woff2-variations');
+  font-weight: 100 800;
+  font-stretch: 75% 125%;
+  font-display: swap;
+  unicode-range: U+20-7E, U+A0-FF, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2212;
+}
+@font-face {
+  font-family: 'Anek Orbit';
+  src: url('./fonts/anek-bangla.woff2') format('woff2-variations');
+  font-weight: 100 800;
+  font-display: swap;
+  unicode-range:
+    U+951-952, U+964-965, U+980-9FE, U+1CD0, U+1CD2, U+1CD5-1CD6, U+1CD8, U+1CE1, U+1CEA, U+1CED, U+1CF2, U+1CF5-1CF7,
+    U+200C-200D, U+20B9, U+25CC, U+A8F1;
+}
+
+.orbit-ui {
+  --paper-day: #ffffff;
+  --paper: var(--paper-day);
+  --head: 72px;
+  --ink: #15142e;
+  --muted: #58576f;
+  --line: #dcdce7;
+  --wash: #f3f3f9;
+  --accent: #3331a1;
+  --accent-hover: #26247f;
+  --on-accent: #ffffff;
+  --mint: #8eecdf;
+  --mango: #ffb755;
+  --edge: clamp(1.1rem, 4.4vw, 4.5rem);
+  background: var(--paper);
+  color: var(--ink);
+  font-family: 'Anek Orbit', system-ui, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  accent-color: var(--accent);
+}
+.dark .orbit-ui {
+  --paper-day: #0f0e1b;
+  --ink: #f2f1f8;
+  --muted: #aeadc2;
+  --line: #2f2e47;
+  --wash: #1a192b;
+  --accent: #bcbaff;
+  --accent-hover: #d6d5ff;
+  --on-accent: #15142e;
+  color-scheme: dark;
+}
+/* While the film on the home page is in its night scene (class set by OrbitHero). */
+.orbit-ui.night :is(.site-head, .film) {
+  --ink: #ffffff;
+  --muted: #c4c3e6;
+  --line: #4a48a0;
+  --accent: #bcbaff;
+}
+
+.orbit-ui[lang='bn'] {
+  line-height: 1.7;
+}
+
+.orbit-ui :is(h1, h2, h3) {
+  font-family: inherit;
+  font-weight: 640;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+.orbit-ui[lang='bn'] :is(h1, h2, h3) {
+  letter-spacing: 0;
+  line-height: 1.3;
+}
+.orbit-ui h2 {
+  font-size: clamp(1.9rem, 3.7vw, 3.1rem);
+}
+
+.orbit-ui .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 48px;
+  padding: 0.35rem 1.35rem 0.3rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: center;
+  cursor: pointer;
+  transition:
+    background-color var(--motion-quick),
+    border-color var(--motion-quick);
+}
+.orbit-ui .btn:hover {
+  border-color: var(--ink);
+}
+.orbit-ui .btn.solid {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+.orbit-ui .btn.solid:hover {
+  background: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+.orbit-ui .btn:disabled {
+  opacity: 0.55;
+  cursor: progress;
+}
+.orbit-ui .link {
+  color: var(--accent);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 0.22em;
+}
+.orbit-ui .link:hover {
+  text-decoration-thickness: 2px;
+}
+.orbit-ui :is(a, button, input, select, summary):focus-visible {
+  outline: 3px solid var(--mango);
+  outline-offset: 3px;
+}
+
+.orbit-ui .field {
+  display: grid;
+  gap: 0.35rem;
+  font-weight: 560;
+}
+.orbit-ui .field :is(input, select) {
+  width: 100%;
+  min-height: 48px;
+  padding: 0.5rem 0.85rem 0.4rem;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 450;
+  transition: border-color var(--motion-quick);
+}
+.orbit-ui .field :is(input, select):hover {
+  border-color: var(--muted);
+}
+.orbit-ui .notice {
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  background: var(--wash);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orbit-ui *,
+  .orbit-ui *::before,
+  .orbit-ui *::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (max-width: 900px) {
+  .orbit-ui {
+    --head: 62px;
+  }
+}
+.orbit-ui [id] {
+  scroll-margin-top: var(--head);
+}

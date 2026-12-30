@@ -27,7 +27,6 @@ import de.opennoodle.gallery.core.model.Policy
 import de.opennoodle.gallery.core.model.Route
 import de.opennoodle.gallery.core.model.Tab
 import de.opennoodle.gallery.core.rest.account.Usage
-import de.opennoodle.gallery.core.rest.connect.VersionNotice
 import de.opennoodle.gallery.feature.shell.account.AccountActions
 import de.opennoodle.gallery.feature.shell.account.AccountContent
 import de.opennoodle.gallery.feature.shell.account.AccountLink
@@ -141,7 +140,7 @@ class PicturesTest {
 
   private val account = AccountState(
     "Anna Beispiel", "anna@example.org", "pink", null, Policy(), ServerLink("https://photos.example.org", ServerState.Reachable),
-    Usage("48.0 GiB", "100.0 GiB", .48f), "0.1.0 build.1", "5.11.1", "5.12.0", VersionNotice.ServerOutOfDate,
+    Usage("12 GB", "50 GB", .24f, "Pro"), "0.1.0 build.1",
   )
 
   private fun sheet(name: String, state: AccountState = account, dark: Boolean = false, fontScale: Float = 1f, language: String = "en") {
@@ -171,7 +170,7 @@ class PicturesTest {
 
   @Test fun account() = sheet("account")
 
-  @Test fun accountDark() = sheet("account-dark", account.copy(policy = Policy(readOnly = true), notice = null), dark = true)
+  @Test fun accountDark() = sheet("account-dark", account.copy(policy = Policy(readOnly = true)), dark = true)
 
   @Test fun accountRightToLeft() = sheet("account-rtl", account.copy(link = ServerLink("https://photos.example.org", ServerState.Unreachable)), language = "ar")
 

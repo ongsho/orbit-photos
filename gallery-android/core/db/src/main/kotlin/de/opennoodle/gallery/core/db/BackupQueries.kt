@@ -193,7 +193,7 @@ internal fun Sql.account(session: Session) =
  * The choice of album `a`, joined as `c`. A camera folder that came after the albums were chosen (a card put in later, a camera
  * app with a folder of its own) is backed up like the first one, until somebody turns it off; Flutter left it out unnoticed.
  */
-internal const val CHOSEN = "coalesce(c.selection, CASE WHEN a.is_camera = 1 THEN 'selected' ELSE 'none' END)"
+internal const val CHOSEN = "coalesce(c.selection, 'none')"
 
 /**
  * A MediaStore row is in one bucket, so a file is in scope when its album is. An excluded album is simply not selected, and one

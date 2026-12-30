@@ -68,7 +68,7 @@ internal fun login(
 internal fun state(step: Step = Step.Address, busy: Busy? = null, problem: Problem? = null, question: Question? = null, email: String = "", changed: Boolean = false) =
   ConnectState(SERVER, email, step, busy, problem, question, changed)
 
-internal val frame = ConnectFrame("Noodle Gallery", "0.1.0")
+internal val frame = ConnectFrame("Orbit Photos", "0.1.0")
 
 /** Every state of signing in. */
 internal val States: Map<String, Pair<ConnectFrame, ConnectState>> = buildMap {
@@ -133,6 +133,7 @@ internal class Actions : ConnectActions {
   override fun answer(yes: Boolean) { done += "answer $yes" }
   override fun dismiss() { done += "dismiss" }
   override fun back() { done += "back" }
+  override fun website() { done += "website" }
   override fun openSettings() { done += "settings" }
   override fun askLocalNetwork() { done += "local network" }
 }
@@ -198,15 +199,12 @@ class ConnectScreenTest {
   private fun gone(tag: String) = assertEquals(tag, 0, compose.onAllNodesWithTag(tag).fetchSemanticsNodes().size)
 
   @Test
-  fun `the address, its keyboard, settings and the demo`() {
+  fun `a fixed endpoint can be retried without typing an address`() {
     show("welcome")
-    node("address").performTextInput("x")
-    node("address").performImeAction()
+    gone("address")
+    gone("demo")
     tap("next")
-    tap("demo")
-    node("settings").performClick()
-    tap("more-options")
-    assertEquals(listOf("address x", "find", "find", "demo", "settings", "settings"), actions.done)
+    assertEquals(listOf("find"), actions.done)
     gone("back")
   }
 
@@ -214,7 +212,7 @@ class ConnectScreenTest {
   fun `without a network it says so, and the demo waits`() {
     show("offline")
     node("offline").assertIsDisplayed()
-    node("demo").assertIsNotEnabled()
+    gone("demo")
     node("next").assertIsEnabled()
   }
 
@@ -284,9 +282,9 @@ class ConnectScreenTest {
     node("password").performTextInput("secret")
     tap("login")
     node("password").performImeAction()
-    tap("server")
-    node("back").performClick()
-    assertEquals(listOf("oauth", "email anna@example.org", "password secret", "password secret", "back", "back"), actions.done)
+    gone("server")
+    gone("back")
+    assertEquals(listOf("oauth", "email anna@example.org", "password secret", "password secret"), actions.done)
     shown = States.getValue("oauth-only")
     compose.waitForIdle()
     gone("password")
@@ -308,18 +306,22 @@ class ConnectScreenTest {
   }
 
   @Test
-  fun `what kind of server it is`() {
+  fun `login offers a website without disclosing the server or its version`() {
     show("older")
-    compose.onNodeWithText("It runs version 5.2.0.", substring = true).assertExists()
-    for ((name, tag) in listOf("immich" to "immich", "app-too-old" to "app-too-old", "server-too-old" to "server-too-old")) {
+    for (name in listOf("older", "immich", "app-too-old", "server-too-old")) {
       shown = States.getValue(name)
       compose.waitForIdle()
-      node(tag).assertExists()
+      gone("server")
+      gone(name)
+      compose.onNodeWithText(SERVER, substring = true).assertDoesNotExist()
+      compose.onNodeWithText("5.2.0", substring = true).assertDoesNotExist()
+      node("website").assertIsDisplayed()
     }
+    tap("website")
     shown = States.getValue("unknown")
     compose.waitForIdle()
     tap("retry")
-    assertEquals(listOf("retry"), actions.done)
+    assertEquals(listOf("website", "retry"), actions.done)
   }
 
   @Test

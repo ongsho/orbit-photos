@@ -14,7 +14,7 @@ class LinksTest {
   @Test
   fun `links lead to Gallery's own places, and an update to its releases`() {
     assertEquals(
-      listOf("https://docs.opennoodle.de", "https://github.com/open-noodle/gallery", "https://github.com/open-noodle/gallery/releases/latest"),
+      listOf(BuildConfig.ORBIT_URL, BuildConfig.ORBIT_URL + "/source", BuildConfig.ORBIT_URL + "/download"),
       AccountLink.entries.map { it.url },
     )
   }

@@ -1,6 +1,5 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { serverVersion } from 'src/constants.js';
-import { StorageCore } from 'src/cores/storage.core.js';
 import { OnEvent } from 'src/decorators.js';
 import { LicenseKeyDto, LicenseResponseDto } from 'src/dtos/license.dto.js';
 import {
@@ -15,7 +14,7 @@ import {
   ServerStorageResponseDto,
   UsageByUserDto,
 } from 'src/dtos/server.dto.js';
-import { StorageFolder, SyncRequestType, SystemMetadataKey } from 'src/enum.js';
+import { SyncRequestType, SystemMetadataKey } from 'src/enum.js';
 import {
   MEMORY_TYPE_KEYS,
   getAdminAvailableMemoryTypeKeys,
@@ -25,7 +24,6 @@ import { spatialSceneServerFeatures } from 'src/gallery/utils/spatial-scene.js';
 import { UserStatsQueryResponse } from 'src/repositories/user.repository.js';
 import { Resource } from 'src/resource-paths.js';
 import { BaseService } from 'src/services/base.service.js';
-import { asHumanReadable } from 'src/utils/bytes.js';
 import { mimeTypes } from 'src/utils/mime-types.js';
 import {
   isDuplicateDetectionEnabled,
@@ -101,21 +99,22 @@ export class ServerService extends BaseService {
     };
   }
 
-  async getStorage(): Promise<ServerStorageResponseDto> {
-    const libraryBase = StorageCore.getBaseFolder(StorageFolder.Library);
-    const diskInfo = await this.storageRepository.checkDiskUsage(libraryBase);
-
-    const usagePercentage = (((diskInfo.total - diskInfo.free) / diskInfo.total) * 100).toFixed(2);
-
-    const serverInfo = new ServerStorageResponseDto();
-    serverInfo.diskAvailable = asHumanReadable(diskInfo.available);
-    serverInfo.diskSize = asHumanReadable(diskInfo.total);
-    serverInfo.diskUse = asHumanReadable(diskInfo.total - diskInfo.free);
-    serverInfo.diskAvailableRaw = diskInfo.available;
-    serverInfo.diskSizeRaw = diskInfo.total;
-    serverInfo.diskUseRaw = diskInfo.total - diskInfo.free;
-    serverInfo.diskUsagePercentage = Number(usagePercentage);
-    return serverInfo;
+  // Older clients still use the disk-shaped response. Never expose host disk statistics.
+  async getStorage(owner: string): Promise<ServerStorageResponseDto> {
+    const row = await this.galleryRepositories.orbitRepository.access(owner);
+    const limit = Number(row.capacity);
+    const used = Number(row.used);
+    const available = Math.max(0, limit - used - Number(row.reserved));
+    const gb = (bytes: number) => new Intl.NumberFormat('en', { maximumFractionDigits: 3 }).format(bytes / 1e9) + ' GB';
+    return {
+      diskSize: gb(limit),
+      diskSizeRaw: limit,
+      diskUse: gb(used),
+      diskUseRaw: used,
+      diskAvailable: gb(available),
+      diskAvailableRaw: available,
+      diskUsagePercentage: limit > 0 ? Math.min(100, (used / limit) * 100) : 0,
+    };
   }
 
   ping(): ServerPingResponse {
@@ -197,6 +196,7 @@ export class ServerService extends BaseService {
 
   async getStatistics(): Promise<ServerStatsResponseDto> {
     const userStats: UserStatsQueryResponse[] = await this.userRepository.getUserStats();
+    const quotas = await this.galleryRepositories.orbitRepository.quotaMap(userStats.map((user) => user.userId));
     const serverStats = new ServerStatsResponseDto();
     serverStats.photos ??= 0;
     serverStats.videos ??= 0;
@@ -214,7 +214,7 @@ export class ServerService extends BaseService {
       usage.usage = user.usage;
       usage.usagePhotos = user.usagePhotos;
       usage.usageVideos = user.usageVideos;
-      usage.quotaSizeInBytes = user.quotaSizeInBytes;
+      usage.quotaSizeInBytes = quotas.get(user.userId)?.quotaSizeInBytes ?? 0;
 
       serverStats.photos += usage.photos;
       serverStats.videos += usage.videos;

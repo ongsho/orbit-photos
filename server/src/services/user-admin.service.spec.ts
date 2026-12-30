@@ -93,7 +93,7 @@ describe(UserAdminService.name, () => {
           password: 'password',
           storageLabel: 'label',
         }),
-      ).resolves.toEqual(mapUserAdmin(userStub.user1));
+      ).resolves.toEqual({ ...mapUserAdmin(userStub.user1), quotaSizeInBytes: 0 });
 
       expect(mocks.user.getAdmin).toBeCalled();
       expect(mocks.user.create).toBeCalledWith({
@@ -156,7 +156,7 @@ describe(UserAdminService.name, () => {
     it('should get a user by id', async () => {
       const result = await sut.get(authStub.admin, userStub.admin.id);
 
-      expect(result).toEqual(mapUserAdmin(userStub.admin));
+      expect(result).toEqual({ ...mapUserAdmin(userStub.admin), quotaSizeInBytes: 0 });
       expect(mocks.user.get).toHaveBeenCalledWith(userStub.admin.id, { withDeleted: true });
     });
 
@@ -387,7 +387,10 @@ describe(UserAdminService.name, () => {
       mocks.user.get.mockResolvedValue(userStub.user1);
       mocks.user.update.mockResolvedValue(userStub.user1);
 
-      await expect(sut.delete(authStub.admin, userStub.user1.id, {})).resolves.toEqual(mapUserAdmin(userStub.user1));
+      await expect(sut.delete(authStub.admin, userStub.user1.id, {})).resolves.toEqual({
+        ...mapUserAdmin(userStub.user1),
+        quotaSizeInBytes: 0,
+      });
       expect(mocks.user.update).toHaveBeenCalledWith(userStub.user1.id, {
         status: UserStatus.Deleted,
         deletedAt: expect.any(Date),
@@ -398,9 +401,10 @@ describe(UserAdminService.name, () => {
       mocks.user.get.mockResolvedValue(userStub.user1);
       mocks.user.update.mockResolvedValue(userStub.user1);
 
-      await expect(sut.delete(authStub.admin, userStub.user1.id, { force: true })).resolves.toEqual(
-        mapUserAdmin(userStub.user1),
-      );
+      await expect(sut.delete(authStub.admin, userStub.user1.id, { force: true })).resolves.toEqual({
+        ...mapUserAdmin(userStub.user1),
+        quotaSizeInBytes: 0,
+      });
 
       expect(mocks.user.update).toHaveBeenCalledWith(userStub.user1.id, {
         status: UserStatus.Removing,
@@ -469,7 +473,10 @@ describe(UserAdminService.name, () => {
     it('should restore an user', async () => {
       mocks.user.get.mockResolvedValue(userStub.user1);
       mocks.user.restore.mockResolvedValue(userStub.user1);
-      await expect(sut.restore(authStub.admin, userStub.user1.id)).resolves.toEqual(mapUserAdmin(userStub.user1));
+      await expect(sut.restore(authStub.admin, userStub.user1.id)).resolves.toEqual({
+        ...mapUserAdmin(userStub.user1),
+        quotaSizeInBytes: 0,
+      });
       expect(mocks.user.restore).toHaveBeenCalledWith(userStub.user1.id);
     });
 

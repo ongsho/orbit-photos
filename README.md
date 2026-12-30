@@ -1,3 +1,16 @@
+# Orbit Photos
+
+DEVXBD's Android gallery and subscription backup fork of Noodle Gallery v6.0.1. Modified 2026-12-29. This is a development branch. Use a fresh database and keep gateways off until sandbox validation is complete.
+
+- [Architecture and upstream analysis](docs/orbit/repository-analysis.md)
+- [Setup, environment and Docker Compose](docs/orbit/deployment.md)
+- [Testing and release gates](docs/orbit/feature-checklist.md)
+- [Source license](LICENSE)
+
+## Upstream documentation
+
+The following instructions describe Noodle Gallery. Its published container images do not contain Orbit changes.
+
 <p align="center">
   <br/>
   <a href="https://opensource.org/license/agpl-v3"><img src="https://img.shields.io/badge/License-AGPL_v3-blue.svg?color=3F51B5&style=for-the-badge&label=License&logoColor=000000&labelColor=ececec" alt="License: AGPLv3"></a>

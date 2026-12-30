@@ -15,6 +15,14 @@ describe(`${AssetUploadService.name} (gallery)`, () => {
 
   beforeEach(() => {
     ({ sut, mocks } = newTestService(AssetUploadService));
+    mocks.storage.stat.mockResolvedValue({ size: 42 } as import('node:fs').Stats);
+    mocks.assetUpload.get.mockResolvedValue({
+      size: 42,
+      path: 'photo.jpg',
+      checksum: Buffer.from('checksum'),
+      createdAt: new Date(),
+      fileModifiedAt: new Date(),
+    });
   });
 
   it('moves a completed upload to the storage backend before announcing the asset', async () => {
@@ -174,7 +182,7 @@ describe(`${AssetUploadService.name}.resumeUpload moves the upload under its loc
       fileModifiedAt: new Date(),
       createdAt: new Date(),
     } as any);
-    vi.spyOn(sut['backendMedia'], 'stat').mockResolvedValue({ size: 0 });
+    vi.spyOn(sut['backendMedia'], 'stat').mockResolvedValueOnce({ size: 0 }).mockResolvedValue({ size });
     mocks.storage.createWriteStream.mockImplementation(
       () => new Writable({ write: (_chunk, _encoding, callback) => callback() }) as any,
     );

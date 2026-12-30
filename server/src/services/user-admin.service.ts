@@ -15,9 +15,9 @@ import {
   UserAdminResponseDto,
   UserAdminSearchDto,
   UserAdminUpdateDto,
-  mapUserAdmin,
 } from 'src/dtos/user.dto.js';
 import { JobName, UserMetadataKey, UserStatus } from 'src/enum.js';
+import { orbitUser, orbitUsers } from 'src/gallery/utils/orbit-user.js';
 import { UserFindOptions } from 'src/repositories/user.repository.js';
 import { Resource } from 'src/resource-paths.js';
 import { BaseService } from 'src/services/base.service.js';
@@ -32,7 +32,7 @@ export class UserAdminService extends BaseService {
       id: dto.id,
       withDeleted: dto.withDeleted,
     });
-    return users.map((user) => mapUserAdmin(user));
+    return orbitUsers(this.galleryRepositories.orbitRepository, users);
   }
 
   async create(dto: UserAdminCreateDto): Promise<UserAdminResponseDto> {
@@ -54,12 +54,12 @@ export class UserAdminService extends BaseService {
       password: userDto.password,
     });
 
-    return mapUserAdmin(user);
+    return orbitUser(this.galleryRepositories.orbitRepository, user);
   }
 
   async get(auth: AuthDto, id: string): Promise<UserAdminResponseDto> {
     const user = await this.findOrFail(id, { withDeleted: true });
-    return mapUserAdmin(user);
+    return orbitUser(this.galleryRepositories.orbitRepository, user);
   }
 
   async update(auth: AuthDto, id: string, dto: UserAdminUpdateDto): Promise<UserAdminResponseDto> {
@@ -103,7 +103,7 @@ export class UserAdminService extends BaseService {
     const updatedUser = await this.userRepository.update(id, { ...dto, updatedAt: new Date() });
     await this.sendUserUpdate(id);
 
-    return mapUserAdmin(updatedUser);
+    return orbitUser(this.galleryRepositories.orbitRepository, updatedUser);
   }
 
   async delete(auth: AuthDto, id: string, dto: UserAdminDeleteDto): Promise<UserAdminResponseDto> {
@@ -141,7 +141,7 @@ export class UserAdminService extends BaseService {
       await this.jobRepository.queue({ name: JobName.UserDelete, data: { id: user.id, force } });
     }
 
-    return mapUserAdmin(user);
+    return orbitUser(this.galleryRepositories.orbitRepository, user);
   }
 
   async restore(auth: AuthDto, id: string): Promise<UserAdminResponseDto> {
@@ -175,7 +175,7 @@ export class UserAdminService extends BaseService {
       changed: [Resource.albums()],
     });
     await this.eventRepository.emit('UserRestore', user);
-    return mapUserAdmin(user);
+    return orbitUser(this.galleryRepositories.orbitRepository, user);
   }
 
   async getCalendarHeatmap(auth: AuthDto, id: string, dto: CalendarHeatmapDto): Promise<CalendarHeatmapResponseDto> {

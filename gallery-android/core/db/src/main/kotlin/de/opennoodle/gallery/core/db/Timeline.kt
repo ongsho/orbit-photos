@@ -140,11 +140,10 @@ class MainTimeline(private val account: AccountKey?, private val view: LibraryVi
       SELECT r.row_key FROM shared_space_library sl CROSS JOIN remote_asset r ON r.library_id = sl.library_id
     """.trimIndent()
 
-    /** Selected for backup by the account (?2), or the camera folder unless the account excluded it. */
+    /** Visibility is independent of backup consent. Keep the second binding for signed-out queries. */
     private const val SHOWN_ALBUMS = """(
-        SELECT a.album_key FROM device_album a
-        LEFT JOIN device_album_choice c ON c.account = ?2 AND c.volume = a.volume AND c.bucket_id = a.bucket_id
-        WHERE c.selection = 'selected' OR (a.is_camera = 1 AND c.selection IS NOT 'excluded')
+        SELECT album_key FROM device_album WHERE (?2 IS NOT NULL OR is_camera = 1)
+        AND volume NOT IN (SELECT volume FROM device_missing_volume)
       )"""
 
     /**

@@ -49,8 +49,8 @@ test.describe('re-skin computed styles', () => {
     await page.evaluate(() => document.documentElement.classList.add('dark'));
     const dark = await readAccent(page);
 
-    expect(light).toBe(toRgb('#0b57d0')); // primary (light)
-    expect(dark).toBe(toRgb('#a8c7fa')); // primary (dark)
+    expect(light).toBe(toRgb('#3331a1')); // primary (light)
+    expect(dark).toBe(toRgb('#bcbaff')); // primary (dark)
     expect(light).not.toBe(dark);
   });
 });

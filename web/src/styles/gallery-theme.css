@@ -15,19 +15,19 @@
 :root,
 .light {
   --gallery-theme: light;
-  --immich-ui-primary-50: #eaf1fc;
-  --immich-ui-primary-100: #d3e3fd; /* primary container */
-  --immich-ui-primary-200: #abc8fb;
-  --immich-ui-primary-300: #7eabf7;
-  --immich-ui-primary-400: #4285f4;
-  --immich-ui-primary-500: #0b57d0; /* primary accent — button fill */
-  --immich-ui-primary-600: #0a4dba; /* solid accent: focus, links */
-  --immich-ui-primary-700: #0842a0;
-  --immich-ui-primary-800: #073688;
-  --immich-ui-primary-900: #052a6b;
-  --immich-ui-primary-950: #001d35; /* on-primary-container */
-  --immich-primary: 11 87 208; /* #0b57d0 — blue accent (legacy rgb) */
-  --immich-dark-primary: 168 199 250; /* #a8c7fa — blue accent (dark), mode-agnostic */
+  --immich-ui-primary-50: #efeffb;
+  --immich-ui-primary-100: #dedef7; /* primary container */
+  --immich-ui-primary-200: #c0bff0;
+  --immich-ui-primary-300: #9a98e3;
+  --immich-ui-primary-400: #6a67cc;
+  --immich-ui-primary-500: #3331a1; /* primary accent — button fill */
+  --immich-ui-primary-600: #2c2a8e; /* solid accent: focus, links */
+  --immich-ui-primary-700: #252378;
+  --immich-ui-primary-800: #1e1c62;
+  --immich-ui-primary-900: #17164c;
+  --immich-ui-primary-950: #100f36; /* on-primary-container */
+  --immich-primary: 51 49 161; /* #3331a1 — Orbit indigo (legacy rgb) */
+  --immich-dark-primary: 188 186 255; /* #bcbaff — Orbit indigo (dark), mode-agnostic */
   --immich-ui-light: #ffffff; /* surface/panel — white content area */
   --immich-ui-dark: #1f1f1f; /* fg text — near-black */
   --immich-ui-muted: #5f6368; /* secondary text */
@@ -43,17 +43,17 @@
 .dark {
   /* only --immich-ui-* ramps differ per mode */
   --gallery-theme: dark;
-  --immich-ui-primary-950: #eef4fe;
-  --immich-ui-primary-900: #dce8fd;
-  --immich-ui-primary-800: #c9dcfc;
-  --immich-ui-primary-700: #bcd3fb;
-  --immich-ui-primary-600: #b0ccfb;
-  --immich-ui-primary-500: #a8c7fa; /* blue accent on dark */
-  --immich-ui-primary-400: #5b9af6;
-  --immich-ui-primary-300: #2e7df0;
-  --immich-ui-primary-200: #0b57d0;
-  --immich-ui-primary-100: #08409a;
-  --immich-ui-primary-50: #001d35;
+  --immich-ui-primary-950: #f3f3ff;
+  --immich-ui-primary-900: #e6e6ff;
+  --immich-ui-primary-800: #d9d8ff;
+  --immich-ui-primary-700: #cfceff;
+  --immich-ui-primary-600: #c6c4ff;
+  --immich-ui-primary-500: #bcbaff; /* Orbit indigo on dark */
+  --immich-ui-primary-400: #8784ea;
+  --immich-ui-primary-300: #5f5cd6;
+  --immich-ui-primary-200: #3331a1;
+  --immich-ui-primary-100: #28267f;
+  --immich-ui-primary-50: #100f36;
   --immich-ui-light: #131314; /* surface/content (dark) — darker than the chrome */
   --immich-ui-dark: #e3e3e3; /* fg text (dark) */
   --immich-ui-muted: #9aa0a6; /* secondary text (dark) */
