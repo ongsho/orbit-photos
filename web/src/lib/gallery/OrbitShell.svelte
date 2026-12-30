@@ -8,7 +8,7 @@
   import { Route } from '#lib/route.ts';
   import { sidebarModeStore } from '#lib/stores/sidebar-mode.svelte.ts';
   import { sidebarStore } from '#lib/stores/sidebar.svelte.ts';
-  import { Button, IconButton } from '@immich/ui';
+  import { Button, Container, IconButton } from '@immich/ui';
   import {
     mdiCloudOutline,
     mdiCreditCardOutline,
@@ -59,11 +59,13 @@
 {/snippet}
 
 {#if account}
-  <UserPageLayout>
-    <div class="orbit-ui account" lang={orbitLanguage.bn ? 'bn' : 'en'}>
-      <div class="tools">{@render language()}</div>
+  <UserPageLayout title={t('Account', 'অ্যাকাউন্ট')}>
+    {#snippet buttons()}
+      {@render language()}
+    {/snippet}
+    <Container size="medium" center>
       {@render children()}
-    </div>
+    </Container>
   </UserPageLayout>
 {:else}
   <div class="orbit-ui shell" lang={orbitLanguage.bn ? 'bn' : 'en'} data-layout={layout}>
@@ -177,21 +179,7 @@
     font-weight: 500;
   }
   .language:hover {
-    background: var(--wash);
-  }
-  .account {
-    container: orbit / inline-size;
-  }
-  .tools {
-    display: flex;
-    justify-content: flex-end;
-    float: right;
-    margin-inline-start: 0.5rem;
-  }
-  @container orbit (max-width: 760px) {
-    .tools {
-      float: none;
-    }
+    background: var(--immich-ui-gray);
   }
   @media (max-width: 849px) {
     .site-head {

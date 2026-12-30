@@ -1,10 +1,13 @@
 <script lang="ts">
+  import SettingAccordion from '#lib/components/shared-components/settings/SettingAccordion.svelte';
+  import { accordionManager } from '#lib/managers/accordion-manager.svelte.ts';
   import { authManager } from '#lib/managers/auth-manager.svelte.ts';
   import { Route } from '#lib/route.ts';
+  import { Button } from '@immich/ui';
   import {
     mdiAccountOutline,
-    mdiArrowRight,
     mdiCloudOutline,
+    mdiCogOutline,
     mdiCreditCardOutline,
     mdiDevices,
     mdiImageMultipleOutline,
@@ -20,15 +23,18 @@
     zone,
     route,
     children,
-  }: { rights?: Rights; bn: boolean; zone: string; route: string; children?: Snippet } = $props();
+    profile,
+    devices,
+  }: {
+    rights?: Rights;
+    bn: boolean;
+    zone: string;
+    route: string;
+    children: Snippet;
+    profile?: Snippet;
+    devices?: Snippet;
+  } = $props();
   const t = (en: string, bd: string) => (bn ? bd : en);
-  const tabs = $derived([
-    ['/account', t('Overview', 'সারসংক্ষেপ'), mdiAccountOutline],
-    ['/account/storage', t('Storage', 'স্টোরেজ'), mdiCloudOutline],
-    ['/account/subscription', t('Subscription', 'সাবস্ক্রিপশন'), mdiCreditCardOutline],
-    ['/account/billing', t('Billing', 'পেমেন্ট'), mdiReceiptTextOutline],
-    ['/account/devices', t('Devices', 'ডিভাইস'), mdiDevices],
-  ]);
   const user = $derived(authManager.user);
   const date = (value: string) =>
     new Intl.DateTimeFormat(bn ? 'bn-BD' : 'en-GB', { dateStyle: 'medium', timeZone: zone }).format(new Date(value));
@@ -52,80 +58,58 @@
       failed = true;
     }
   }
-  // The meter fills from empty once the storage figures arrive.
-  let filled = $state(false);
+
+  let billingOpen = $state(false);
+  let requested = $state(false);
   $effect(() => {
-    if (rights) {
-      const frame = requestAnimationFrame(() => (filled = true));
-      return () => cancelAnimationFrame(frame);
+    if (billingOpen && !requested) {
+      requested = true;
+      void loadReceipts();
     }
   });
-  let tabBar: HTMLElement;
   onMount(() => {
-    // On a phone the later tabs start off screen.
-    const current = tabBar.querySelector<HTMLElement>('[aria-current]');
-    if (current) {
-      tabBar.scrollLeft = current.offsetLeft - (tabBar.clientWidth - current.offsetWidth) / 2;
+    const section = route.split('/')[2];
+    if (['storage', 'subscription', 'billing', 'devices'].includes(section)) {
+      accordionManager.open('orbit-' + section);
     }
-    if (route === '/account/billing') void loadReceipts();
   });
+  const usage = $derived(
+    rights
+      ? size(rights.storage.usedBytes) + ' / ' + size(rights.storage.limitBytes)
+      : t('View your storage usage', 'স্টোরেজের ব্যবহার দেখুন'),
+  );
+  const status = $derived(
+    rights?.subscription.status === 'active'
+      ? t('Active', 'সক্রিয়')
+      : rights?.subscription.status === 'inactive'
+        ? t('Previous plan ended', 'আগের প্ল্যান শেষ')
+        : t('On device only', 'শুধু ডিভাইসে'),
+  );
 </script>
 
-{#snippet icon(path: string)}
-  <svg width="21" height="21" viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d={path} /></svg>
-{/snippet}
-<nav bind:this={tabBar} aria-label={t('Your account', 'আপনার অ্যাকাউন্ট')}>
-  {#each tabs as tab (tab[0])}
-    <a href={tab[0]} aria-current={route === tab[0] ? 'page' : undefined}>{@render icon(tab[2])}{tab[1]}</a>
-  {/each}
-</nav>
-<div class="heading">
-  <h1>{route === '/account' ? t('Your account', 'আপনার অ্যাকাউন্ট') : tabs.find((item) => item[0] === route)?.[1]}</h1>
-  <a class="btn solid" href="/photos">{@render icon(mdiImageMultipleOutline)}{t('My photos', 'আমার ছবি')}</a>
-</div>
-{#if route === '/account'}
-  <div class="identity">
-    <span class="avatar">{(user.name || user.email).slice(0, 1).toUpperCase()}</span>
-    <div>
-      <strong>{user.name || user.email}</strong>
-      <p>{user.email}</p>
-    </div>
-    <a class="btn" href={Route.userSettings()}>{t('Edit profile', 'প্রোফাইল সম্পাদনা')}</a>
-  </div>
-{/if}
-{#if rights && ['/account', '/account/storage', '/account/subscription'].includes(route)}
-  {const { storage, plan, subscription, features } = rights}
-  {const bar = meter(storage)}
-  <section>
-    <div class="line">
-      <div>
-        <p>{t('Current plan', 'বর্তমান প্ল্যান')}</p>
-        <h2>{plan.name}</h2>
+<SettingAccordion
+  key="orbit-profile"
+  icon={mdiAccountOutline}
+  title={t('Profile', 'প্রোফাইল')}
+  subtitle={user.name || t('Edit your profile', 'প্রোফাইল সম্পাদনা')}
+>
+  <li>{@render profile?.()}</li>
+</SettingAccordion>
+
+<SettingAccordion
+  key="orbit-storage"
+  icon={mdiCloudOutline}
+  title={t('Cloud storage', 'ক্লাউড স্টোরেজ')}
+  subtitle={usage}
+>
+  <li class="details">
+    {#if rights}
+      {const { storage, features } = rights}
+      {const bar = meter(storage)}
+      <div class="track" aria-hidden="true">
+        <div style:width={bar.used + '%'}></div>
+        <div style:width={bar.pending + '%'}></div>
       </div>
-      <div class="status">
-        {subscription.status === 'active'
-          ? t('Active', 'সক্রিয়')
-          : subscription.status === 'inactive'
-            ? t('Previous plan ended', 'আগের প্ল্যান শেষ')
-            : t('On device only', 'শুধু ডিভাইসে')}
-      </div>
-    </div>
-    {#if subscription.expiresAt}
-      <p>
-        {subscription.status === 'active' ? t('Expires', 'মেয়াদ শেষ হবে') : t('Previous expiry', 'আগের মেয়াদ')}
-        {date(subscription.expiresAt)}
-      </p>
-    {/if}
-    <div class="line usage">
-      <strong>{t('Cloud storage', 'ক্লাউড স্টোরেজ')}</strong><span>
-        {size(storage.usedBytes)} / {size(storage.limitBytes)}
-      </span>
-    </div>
-    <div class="track" aria-hidden="true">
-      <div style:width={filled ? bar.used + '%' : 0}></div>
-      <div style:width={filled ? bar.pending + '%' : 0}></div>
-    </div>
-    {#if route === '/account/storage' || storage.reservedBytes > 0}
       <div class="stats">
         {#each [[t('Used', 'ব্যবহৃত'), storage.usedBytes], [t('Pending', 'অপেক্ষাধীন'), storage.reservedBytes], [t('Available', 'অবশিষ্ট'), storage.availableBytes]] as stat (stat[0])}
           <div>
@@ -134,30 +118,55 @@
           </div>
         {/each}
       </div>
+      <p>
+        {#if !features.cloudSync}{t(
+            'Local photos stay on your phone. A paid plan is required for new cloud backups.',
+            'স্থানীয় ছবি ফোনেই থাকে। নতুন ক্লাউড ব্যাকআপের জন্য পেইড প্ল্যান দরকার।',
+          )}
+        {:else if !features.cloudUpload}{t(
+            'No space is available for new uploads. Check pending uploads or choose a larger plan.',
+            'নতুন আপলোডের জায়গা নেই। অপেক্ষাধীন আপলোড দেখুন অথবা বড় প্ল্যান নিন।',
+          )}
+        {:else}{t(
+            'Cloud uploads are available. Automatic backup starts only after you choose albums and turn it on.',
+            'ক্লাউডে আপলোড করা যাবে। অ্যালবাম বেছে নিয়ে চালু করলেই স্বয়ংক্রিয় ব্যাকআপ শুরু হবে।',
+          )}{/if}
+      </p>
+
+      <Button href="/account/subscription" shape="round" size="small">{t('Manage plan', 'প্ল্যান দেখুন')}</Button>
     {/if}
-    <p>
-      {#if !features.cloudSync}{t(
-          'Local photos stay on your phone. A paid plan is required for new cloud backups.',
-          'স্থানীয় ছবি ফোনেই থাকে। নতুন ক্লাউড ব্যাকআপের জন্য পেইড প্ল্যান দরকার।',
-        )}
-      {:else if !features.cloudUpload}{t(
-          'No space is available for new uploads. Check pending uploads or choose a larger plan.',
-          'নতুন আপলোডের জায়গা নেই। অপেক্ষাধীন আপলোড দেখুন অথবা বড় প্ল্যান নিন।',
-        )}
-      {:else}{t(
-          'Cloud uploads are available. Automatic backup starts only after you choose albums and turn it on.',
-          'ক্লাউডে আপলোড করা যাবে। অ্যালবাম বেছে নিয়ে চালু করলেই স্বয়ংক্রিয় ব্যাকআপ শুরু হবে।',
-        )}{/if}
-    </p>
-    {#if route !== '/account/subscription'}<a class="btn" href="/account/subscription">
-        {t('Manage plan', 'প্ল্যান দেখুন')}{@render icon(mdiArrowRight)}
-      </a>{/if}
-  </section>
-{:else if route === '/account/billing'}
-  <section>
-    <h2>{t('Payment history', 'পেমেন্টের ইতিহাস')}</h2>
+  </li>
+</SettingAccordion>
+
+<SettingAccordion
+  key="orbit-subscription"
+  icon={mdiCreditCardOutline}
+  title={t('Subscription', 'সাবস্ক্রিপশন')}
+  subtitle={rights ? rights.plan.name + ' · ' + status : t('Compare storage plans', 'স্টোরেজ প্ল্যান তুলনা করুন')}
+>
+  <li class="details">
+    {#if rights?.subscription.expiresAt}
+      <p>
+        {rights.subscription.status === 'active' ? t('Expires', 'মেয়াদ শেষ হবে') : t('Previous expiry', 'আগের মেয়াদ')}
+        {date(rights.subscription.expiresAt)}
+      </p>
+    {/if}
+    <div class="orbit-ui options" lang={bn ? 'bn' : 'en'}>{@render children()}</div>
+  </li>
+</SettingAccordion>
+
+<SettingAccordion
+  key="orbit-billing"
+  icon={mdiReceiptTextOutline}
+  title={t('Billing', 'বিলিং')}
+  subtitle={t('View payment history and receipts', 'পেমেন্টের ইতিহাস ও রসিদ দেখুন')}
+  bind:isOpen={billingOpen}
+>
+  <li class="details">
     {#if failed}<p role="alert">{t('Payments could not be loaded.', 'পেমেন্ট দেখা যাচ্ছে না।')}</p>
-      <button class="btn" type="button" onclick={loadReceipts}>{t('Try again', 'আবার চেষ্টা করুন')}</button>
+      <Button shape="round" size="small" type="button" onclick={loadReceipts}>
+        {t('Try again', 'আবার চেষ্টা করুন')}
+      </Button>
     {:else if receipts}
       {#each receipts as row (row.reference)}
         <article>
@@ -173,165 +182,86 @@
             'এখনও কোনো পেমেন্ট নিশ্চিত হয়নি। নিশ্চিত হলে রসিদ এখানে দেখা যাবে।',
           )}
         </p>
-        <a class="btn" href="/account/subscription">{t('View plans', 'প্ল্যান দেখুন')}{@render icon(mdiArrowRight)}</a>
+        <Button shape="round" size="small" href="/account/subscription">{t('View plans', 'প্ল্যান দেখুন')}</Button>
       {/each}
     {:else}<p role="status">{t('Loading…', 'লোড হচ্ছে…')}</p>{/if}
-  </section>
-{:else if route === '/account/devices'}
-  <section>
-    <p>
-      {t(
-        'Review your signed-in devices. Sign out any device you no longer use.',
-        'লগইন করা ডিভাইসগুলো দেখুন। ব্যবহার না করলে ডিভাইসটি থেকে লগআউট করুন।',
-      )}
-    </p>
-    {@render children?.()}
-  </section>
-{/if}
-{#if route === '/account'}
-  <div class="line bottom">
-    <a class="btn" href={Route.logout()}>{@render icon(mdiLogout)}{t('Sign out', 'লগআউট')}</a>
-    {#if user.isAdmin}<a class="btn" href="/admin/orbit">
-        {t('Manage subscriptions', 'সাবস্ক্রিপশন পরিচালনা')}{@render icon(mdiArrowRight)}
-      </a>{/if}
-  </div>
-{/if}
+  </li>
+</SettingAccordion>
+
+<SettingAccordion
+  key="orbit-devices"
+  icon={mdiDevices}
+  title={t('Authorized devices', 'অনুমোদিত ডিভাইস')}
+  subtitle={t('Manage your logged-in devices', 'লগইন করা ডিভাইসগুলো দেখুন')}
+>
+  <li>{@render devices?.()}</li>
+</SettingAccordion>
+
+<div class="my-4 flex flex-wrap gap-2">
+  <Button href={Route.photos()} leadingIcon={mdiImageMultipleOutline} shape="round" size="small" variant="ghost">
+    {t('Photos', 'ছবি')}
+  </Button>
+  <Button href={Route.userSettings()} leadingIcon={mdiCogOutline} shape="round" size="small" variant="ghost">
+    {t('Settings', 'সেটিংস')}
+  </Button>
+  {#if user.isAdmin}
+    <Button href={Route.orbitAdmin()} shape="round" size="small" variant="ghost">
+      {t('Manage subscriptions', 'সাবস্ক্রিপশন পরিচালনা')}
+    </Button>
+  {/if}
+  <Button href={Route.logout()} leadingIcon={mdiLogout} shape="round" size="small" variant="ghost">
+    {t('Sign out', 'লগআউট')}
+  </Button>
+</div>
 
 <style>
-  nav {
-    display: flex;
-    gap: 4px;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-  nav a {
-    display: flex;
-    align-items: center;
-    flex: none;
-    gap: 0.5rem;
-    padding: 0.625rem 1rem;
-    border-radius: 999px;
+  .details {
+    margin-block: 1rem 0.5rem;
+    overflow-wrap: anywhere;
     font-size: 0.9375rem;
-    font-weight: 500;
   }
-  nav a:hover {
-    background: var(--wash);
+  .details p {
+    margin-bottom: 1rem;
+    color: var(--immich-ui-muted);
   }
-  nav a[aria-current] {
-    background: color-mix(in srgb, var(--accent) 10%, transparent);
-    color: var(--accent);
-  }
-  .heading,
-  .line,
-  .identity,
-  .stats {
+  .stats,
+  .line {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
-    gap: 0.9rem 1.2rem;
-  }
-  .heading,
-  .line {
+    gap: 0.75rem;
     justify-content: space-between;
   }
-  .heading {
-    margin: 1.5rem 0;
+  .stats {
+    margin-bottom: 1rem;
   }
-  h1 {
-    font-size: var(--title);
+  .stats p {
+    margin-bottom: 0.25rem;
+    font-size: 0.875rem;
   }
-  h2 {
-    font-size: 1.5rem;
-  }
-  p {
-    max-width: 60ch;
-    color: var(--muted);
-  }
-  .identity,
-  section {
-    padding-block: 1.8rem;
-    border-top: 1px solid var(--line);
-    overflow-wrap: anywhere;
-  }
-  .identity .btn {
-    margin-left: auto;
-  }
-  .avatar {
-    display: grid;
-    place-items: center;
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    background: var(--accent);
-    color: var(--on-accent);
-    font-size: 1.6rem;
+  .stats strong,
+  .line strong {
     font-weight: 500;
-    line-height: 1;
-  }
-  .identity strong {
-    font-size: 1.35rem;
-    font-weight: 500;
-  }
-  .status {
-    font-weight: 600;
-  }
-  .usage {
-    margin-top: 2rem;
-    font-size: 1.15rem;
-  }
-  .usage span {
-    font-variant-numeric: tabular-nums;
   }
   .track {
     display: flex;
-    height: 12px;
-    margin: 0.7rem 0 1.4rem;
-    border-radius: 6px;
-    background: color-mix(in srgb, var(--muted) 16%, var(--paper));
+    height: 8px;
+    border-radius: 999px;
     overflow: hidden;
-  }
-  .track div {
-    transition: width calc(var(--motion-slow) * 2) var(--ease-settle);
+    margin-bottom: 1rem;
+    background: var(--immich-ui-gray);
   }
   .track div:first-child {
-    background: var(--accent);
+    background: var(--immich-ui-primary-500);
   }
   .track div + div {
-    background: var(--mango);
+    background: var(--immich-ui-primary-300);
   }
-  .stats {
-    margin: 1rem 0 1.6rem;
+  .options {
+    container: orbit / inline-size;
+    --title: 1.125rem;
   }
-  .stats > div {
-    flex: 1 1 110px;
-  }
-  .stats strong {
-    font-size: 1.6rem;
-    font-weight: 500;
-  }
-  section > .btn {
-    margin-top: 1.4rem;
-  }
-  article {
-    padding: 1.1rem 0;
-    border-top: 1px solid var(--line);
-  }
-  section > h2 {
-    margin-bottom: 1rem;
-  }
-  .bottom {
-    padding-top: 1.8rem;
-    border-top: 1px solid var(--line);
-  }
-  @media (max-width: 600px) {
-    nav {
-      margin-inline: calc(var(--edge) * -1);
-      padding-inline: var(--edge);
-      gap: 1.3rem;
-    }
-    .identity .btn {
-      width: 100%;
-      margin-left: 0;
-    }
+  article + article {
+    border-top: 1px solid var(--immich-ui-default-border);
+    padding-top: 1rem;
   }
 </style>

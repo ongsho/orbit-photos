@@ -1,5 +1,5 @@
 <script lang="ts">
-  import Orbit from '#lib/gallery/Orbit.svelte';
+  import AccountPage from './AccountPage.svelte';
 </script>
 
-<Orbit />
+<AccountPage />

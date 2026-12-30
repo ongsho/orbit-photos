@@ -14,7 +14,7 @@
   import { orbitLanguage } from './orbit/language.svelte.ts';
   import { closingPhoto } from './orbit/samples.ts';
 
-  let { children }: { children?: Snippet } = $props();
+  let { profile, devices }: { profile?: Snippet; devices?: Snippet } = $props();
   type Catalog = {
     gateways: { provider: string; mode: string }[];
     config: { name: string; source: string; support: string; apk: string; company: string; timezone: string };
@@ -61,7 +61,7 @@
           }
         });
     }
-    if (account && route !== '/account/devices' && route !== '/account/billing') {
+    if (account) {
       void api('entitlements')
         .then((data) => (rights = data))
         .catch(() => (error = true));
@@ -84,10 +84,19 @@
   <OrbitAccess {route} {verify} registrationOpen={catalog?.registrationOpen} {emailEnabled} notice={failure} />
 {:else}
   <OrbitShell name={catalog?.config.name} setup={catalog?.registrationOpen === false} {account}>
-    <div class:page={!home}>
+    <div class:page={!home && !account} class:account>
       {@render failure()}
       {#if account}
-        <OrbitAccount {route} {rights} {bn} zone={catalog?.config.timezone ?? 'Asia/Dhaka'} {children} />
+        <OrbitAccount {route} {rights} {bn} zone={catalog?.config.timezone ?? 'Asia/Dhaka'} {profile} {devices}>
+          <OrbitPlans
+            {bn}
+            {rights}
+            plans={catalog?.plans ?? []}
+            gateways={catalog?.gateways ?? []}
+            ready={!!catalog || error}
+            canPay
+          />
+        </OrbitAccount>
       {/if}
       {#if home}
         <OrbitHero
@@ -98,8 +107,8 @@
         <OrbitScenes {bn} />
         <OrbitAlbums {bn} plans={catalog?.plans ?? []} bind:need />
       {/if}
-      {#if home || route === '/pricing' || route === '/account/subscription'}
-        <div class:band={home} class:below={account}>
+      {#if home || route === '/pricing'}
+        <div class:band={home}>
           <OrbitPlans
             {bn}
             {rights}
@@ -107,7 +116,6 @@
             plans={catalog?.plans ?? []}
             gateways={catalog?.gateways ?? []}
             ready={!!catalog || error}
-            canPay={route === '/account/subscription'}
           />
         </div>
       {/if}
@@ -182,15 +190,15 @@
 {/if}
 
 <style>
+  .account {
+    overflow-wrap: anywhere;
+  }
   .page {
     flex: 1;
     padding: 1.5rem var(--edge) 3rem;
   }
   .band {
     padding: clamp(2rem, 4vw, 3.5rem) var(--edge);
-  }
-  .below {
-    margin-top: 3.5rem;
   }
   #faq {
     display: grid;
