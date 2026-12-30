@@ -86,7 +86,7 @@
   <div class="orbit-ui" lang={bn ? 'bn' : 'en'}>
     <header class="site-head">
       <a class="brand" href="/">
-        <img src="/orbit.svg" alt="" width="34" height="34" />{catalog?.config.name ?? 'Orbit Photos'}
+        <img src="/orbit.svg?v=cb01eba" alt="" width="34" height="34" />{catalog?.config.name ?? 'Orbit Photos'}
       </a>
       <nav aria-label={t('Main', 'প্রধান')}>
         {#if home}

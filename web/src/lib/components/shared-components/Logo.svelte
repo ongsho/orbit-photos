@@ -22,7 +22,7 @@
     stacked: '',
   };
 
-  const src = '/orbit.svg';
+  const src = '/orbit.svg?v=cb01eba';
 
   const classes = $derived([sizeClasses[size], variantClasses[variant], className].filter(Boolean).join(' '));
 </script>

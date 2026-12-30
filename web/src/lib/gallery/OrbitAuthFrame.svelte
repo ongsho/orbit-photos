@@ -12,7 +12,7 @@
 <div class="orbit-ui frame" lang={bn ? 'bn' : 'en'}>
   <div class="side">
     <header>
-      <a href="/"><img src="/orbit.svg" alt="" width="34" height="34" />Orbit Photos</a>
+      <a href="/"><img src="/orbit.svg?v=cb01eba" alt="" width="34" height="34" />Orbit Photos</a>
       <button type="button" onclick={() => orbitLanguage.toggle()}>{bn ? 'English' : 'বাংলা'}</button>
     </header>
     <main class:wide>
