@@ -93,11 +93,11 @@
           <a href="#albums">{t('Backup', 'ব্যাকআপ')}</a>
           <a href="#plans">{t('Pricing', 'মূল্য')}</a>
           <a href="#faq">{t('Questions', 'প্রশ্নোত্তর')}</a>
-          <a href="#android">{t('Android', 'অ্যান্ড্রয়েড')}</a>
+          <a href="#android">{t('Download APK', 'এপিকে ডাউনলোড')}</a>
         {:else}
           <a href="/pricing" aria-current={route === '/pricing' ? 'page' : undefined}>{t('Pricing', 'মূল্য')}</a>
           <a href="/download" aria-current={route === '/download' ? 'page' : undefined}>
-            {t('Android', 'অ্যান্ড্রয়েড')}
+            {t('Download APK', 'এপিকে ডাউনলোড')}
           </a>
         {/if}
       </nav>
@@ -177,7 +177,9 @@
           <div>
             <h2>{t('Get the Android app', 'অ্যান্ড্রয়েড অ্যাপ নিন')}</h2>
             {#if catalog?.config.apk}
-              <a class="btn" href={catalog.config.apk}>{t('Download APK', 'এপিকে ডাউনলোড')}</a>
+              <a class="btn" href={catalog.config.apk} download data-sveltekit-reload>
+                {t('Download APK', 'এপিকে ডাউনলোড')}
+              </a>
             {:else}
               <p>
                 {t(
@@ -195,6 +197,7 @@
     <footer>
       <span>{catalog?.config.company}</span>
       <a href="/pricing">{t('Pricing', 'মূল্য')}</a>
+      <a href="/download">{t('Download APK', 'এপিকে ডাউনলোড')}</a>
       <a href="/privacy">{t('Privacy', 'গোপনীয়তা')}</a>
       <a href="/terms">{t('Terms', 'শর্তাবলি')}</a>
       <a href="/refund">{t('Refunds', 'ফেরত')}</a>

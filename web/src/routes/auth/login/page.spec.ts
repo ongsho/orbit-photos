@@ -64,7 +64,8 @@ test('sends a first login to change password', async ({ data, router, render, se
   expect(router.url.pathname).toBe(Route.changePassword());
 });
 
-test('sends a user who is not onboarded to onboarding', async ({ data, router, render, settle, api, app }) => {
+test('opens Photos on the first user login', async ({ data, router, render, settle, api, app }) => {
+  data.user.isAdmin = false;
   data.isOnboarded = false;
   await router.goto(Route.login());
   await render(Page, load);
@@ -73,7 +74,7 @@ test('sends a user who is not onboarded to onboarding', async ({ data, router, r
   await settle();
 
   expect(api.login).toHaveBeenCalledWith({ body: credentials });
-  expect(router.url.pathname).toBe(Route.onboarding());
+  expect(router.url.pathname).toBe(Route.photos());
 });
 
 test('sends an admin to server onboarding', async ({ data, router, render, settle, api, app }) => {

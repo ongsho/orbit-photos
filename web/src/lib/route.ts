@@ -38,6 +38,7 @@ const asQueryString = (params?: Record<string, QueryValue | undefined>) => {
 
 export const Route = {
   // auth
+  orbitDownload: () => '/download',
   orbitAccount: () => '/account',
   orbitAdmin: () => '/admin/orbit',
   login: (params?: { continue?: string; autoLaunch?: 0 | 1 }) => '/auth/login' + asQueryString(params),

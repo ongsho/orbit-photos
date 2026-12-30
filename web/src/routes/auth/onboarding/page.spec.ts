@@ -1,3 +1,5 @@
+import { queryClient } from '#lib/queries/client.ts';
+import { getServerConfigQuery } from '#lib/queries/server-info.query.ts';
 import { Route } from '#lib/route.ts';
 import { test } from '#test/unit/fixtures.ts';
 import { ConfigSource } from '@immich/sdk';
@@ -5,22 +7,24 @@ import { expect } from 'vitest';
 import Page from './+page.svelte';
 import { load } from './+page.ts';
 
-test('finishes onboarding as a user', async ({ data, router, render, settle, api, app }) => {
+test('redirects old onboarding links to Photos without changing user settings', async ({
+  data,
+  router,
+  render,
+  api,
+}) => {
   data.user.isAdmin = false;
   await router.goto(Route.onboarding({ step: 'mobile_app' }));
-  await render(Page, load);
-
-  await app.onboarding.doneButton.click();
-  await settle();
-
-  expect(api.setUserOnboarding).toHaveBeenCalledWith({ body: { isOnboarded: true } });
+  await expect(render(Page, load)).rejects.toThrow('redirected to /photos');
+  expect(api.setUserOnboarding).not.toHaveBeenCalled();
   expect(api.updateAdminOnboarding).not.toHaveBeenCalled();
-  await expect.poll(() => router.url.pathname).toBe('/photos');
 });
 
 test('finishes onboarding as an admin', async ({ data, router, render, settle, api, app }) => {
   data.isOnboarded = false;
-  await router.goto(Route.onboarding({ step: 'mobile_app' }));
+  data.serverConfig.isOnboarded = false;
+  await queryClient.refetchQueries({ queryKey: getServerConfigQuery().queryKey, exact: true });
+  await router.goto(Route.onboarding({ step: 'backup' }));
   await render(Page, load);
 
   await app.onboarding.doneButton.click();
@@ -37,10 +41,13 @@ test('stays on the last step when finishing as an admin fails', async ({
   settle,
   api,
   logger,
+  data,
   app,
 }) => {
   api.on({ updateAdminOnboarding: () => ({ status: 500, json: { message: 'Server error', statusCode: 500 } }) });
-  await router.goto(Route.onboarding({ step: 'mobile_app' }));
+  data.serverConfig.isOnboarded = false;
+  await queryClient.refetchQueries({ queryKey: getServerConfigQuery().queryKey, exact: true });
+  await router.goto(Route.onboarding({ step: 'backup' }));
   await render(Page, load);
 
   await app.onboarding.doneButton.click();
@@ -66,6 +73,8 @@ test('keeps a locked storage template off', async ({ data, router, render, app }
       isEditable: false,
     },
   ];
+  data.serverConfig.isOnboarded = false;
+  await queryClient.refetchQueries({ queryKey: getServerConfigQuery().queryKey, exact: true });
   await router.goto(Route.onboarding({ step: 'storage_template' }));
   await render(Page, load);
 

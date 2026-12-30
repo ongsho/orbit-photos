@@ -7,7 +7,7 @@
   import { getAboutInfoQuery } from '#lib/queries/server-info.query.ts';
   import { Route } from '#lib/route.ts';
   import { Button, Icon, IconButton, modalManager } from '@immich/ui';
-  import { mdiCloudOutline, mdiCog, mdiLogout, mdiPencil, mdiWrench } from '@mdi/js';
+  import { mdiCloudOutline, mdiCog, mdiDownload, mdiLogout, mdiPencil, mdiWrench } from '@mdi/js';
   import { t } from 'svelte-i18n';
   import { fade } from 'svelte/transition';
   import { page } from '$app/state';
@@ -27,7 +27,7 @@
   in:fade={{ duration: 100 }}
   out:fade={{ duration: 100 }}
   id="account-info-panel"
-  class="absolute inset-e-6 top-19 z-1 w-[min(360px,100vw-50px)] rounded-3xl bg-gray-200 shadow-lg dark:border dark:border-immich-dark-gray dark:bg-immich-dark-gray"
+  class="absolute inset-e-6 top-19 z-1 max-h-[calc(100dvh-5rem)] overflow-y-auto w-[min(360px,100vw-50px)] rounded-3xl bg-gray-200 shadow-lg dark:border dark:border-immich-dark-gray dark:bg-immich-dark-gray"
   {@attach focusTrap()}
 >
   <div
@@ -59,6 +59,16 @@
     <div class="flex flex-col gap-1">
       <Button href={Route.orbitAccount()} onclick={onClose} leadingIcon={mdiCloudOutline} size="small" shape="round">
         {localStorage.getItem('orbit-language') === 'bn' ? 'অ্যাকাউন্ট ও স্টোরেজ' : 'Account & storage'}
+      </Button>
+      <Button
+        href={Route.orbitDownload()}
+        onclick={onClose}
+        leadingIcon={mdiDownload}
+        size="small"
+        variant="ghost"
+        shape="round"
+      >
+        {localStorage.getItem('orbit-language') === 'bn' ? 'এপিকে ডাউনলোড' : 'Download APK'}
       </Button>
       {#if authManager.user.isAdmin}
         <a class="text-center text-sm font-semibold py-2" href={Route.orbitAdmin()} onclick={onClose}>

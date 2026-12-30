@@ -50,7 +50,7 @@
 
   const oauthLogin = createMutation(() => ({
     ...finishOAuthMutation(),
-    onSuccess: (user) => (user.isOnboarded ? onSuccess(user) : onOnboarding()),
+    onSuccess: (user) => (user.isAdmin && !serverConfig.isOnboarded ? onOnboarding() : onSuccess(user)),
     onError: (error) => {
       oauthError = getServerErrorMessage(error) || $t('errors.unable_to_complete_oauth_login');
       oauthLoading = false;
@@ -79,16 +79,8 @@
       return;
     }
 
-    // change the user password before we onboard them
     if (!user.isAdmin && user.shouldChangePassword && publicConfig.passwordLogin.enabled) {
       await onFirstLogin();
-      return;
-    }
-
-    // We want to onboard after the first login since their password will change
-    // and handleLogin will be called again (relogin). We then do onboarding on that next call.
-    if (!user.isOnboarded) {
-      await onOnboarding();
       return;
     }
 
