@@ -1,0 +1,15 @@
+<resources>
+  <string name="cloud_storage">Cloud storage</string>
+  <string name="expanded">Expanded</string>
+  <string name="collapsed">Collapsed</string>
+  <string name="used">Used</string>
+  <string name="reserved">Reserved for uploads</string>
+  <string name="available">Available</string>
+  <string name="subscription">Subscription</string>
+  <string name="capacity">Plan storage</string>
+  <string name="active">Active</string>
+  <string name="inactive">Inactive</string>
+  <string name="free_plan">Free</string>
+  <string name="status">Status</string>
+  <string name="expires">Expiry date</string>
+</resources>

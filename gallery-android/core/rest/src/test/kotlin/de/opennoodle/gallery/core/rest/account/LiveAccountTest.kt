@@ -142,6 +142,23 @@ class LiveAccountTest {
   private fun withPicture(changed: String) = """{"name":"Alice","profileImagePath":"/p","profileChangedAt":"$changed"}"""
 
   @Test
+  fun `cloud sizes match web rounding in decimal units`() {
+    val facts = AccountFacts(storage = OrbitEntitlements(OrbitPlan("lite", "Lite"), OrbitStorage(1_070_789, 10_000_000_000L)))
+    assertEquals("1.071 MB", facts.usage?.used)
+  }
+
+  @Test
+  fun `reservations and remaining space come from the signed in plan`() {
+    storage = """{"plan":{"code":"lite","name":"Lite"},
+      "storage":{"usedBytes":1000000000,"limitBytes":10000000000,"reservedBytes":2000000000,"availableBytes":7000000000},
+      "subscription":{"status":"active","expiresAt":"2030-01-01T00:00:00Z"}}"""
+    val usage = soon { account().facts.first { it.storage != null } }.usage
+    assertEquals("2 GB", usage?.reserved)
+    assertEquals("7 GB", usage?.available)
+    assertEquals(OrbitSubscription("active", "2030-01-01T00:00:00Z"), usage?.subscription)
+  }
+
+  @Test
   fun `free ignores legacy quota and never asks for the disk`() {
     user = """{"name":"Free user","quotaSizeInBytes":99999999999}"""
     storage = """{"plan":{"code":"free","name":"Free"},"storage":{"usedBytes":0,"limitBytes":0}}"""

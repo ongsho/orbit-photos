@@ -101,6 +101,16 @@ class AccountSheetTest {
   private fun assertGone(tag: String) = compose.onAllNodesWithTag(tag).assertCountEquals(0)
 
   @Test
+  fun `storage details expand in place and collapse again`() {
+    show()
+    assertGone("account-meter")
+    tap("storage")
+    compose.onNodeWithTag("account-meter").performScrollTo().assertIsDisplayed()
+    tap("storage")
+    assertGone("account-meter")
+  }
+
+  @Test
   fun `account hides server details`() {
     show()
     for (text in listOf("https://photos.example.org", "5.11.1", "Server Storage")) compose.onAllNodesWithText(text).assertCountEquals(0)

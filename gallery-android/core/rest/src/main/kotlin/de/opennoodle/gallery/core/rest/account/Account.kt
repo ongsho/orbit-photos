@@ -24,10 +24,13 @@ data class AccountUser(
 data class OrbitPlan(val code: String, val name: String)
 
 @Serializable
-data class OrbitStorage(val usedBytes: Long, val limitBytes: Long)
+data class OrbitStorage(val usedBytes: Long, val limitBytes: Long, val reservedBytes: Long = 0, val availableBytes: Long? = null)
 
 @Serializable
-data class OrbitEntitlements(val plan: OrbitPlan, val storage: OrbitStorage)
+data class OrbitSubscription(val status: String, val expiresAt: String? = null)
+
+@Serializable
+data class OrbitEntitlements(val plan: OrbitPlan, val storage: OrbitStorage, val subscription: OrbitSubscription? = null)
 
 @Serializable
 data class AccountFacts(val user: AccountUser? = null, val storage: OrbitEntitlements? = null) {
@@ -35,7 +38,9 @@ data class AccountFacts(val user: AccountUser? = null, val storage: OrbitEntitle
     get() = storage?.let {
       val (used, limit) = it.storage
       if (used < 0 || limit < 0) return null
-      Usage(cloudSize(used), cloudSize(limit), if (limit == 0L) 0f else used.toFloat() / limit, it.plan.name)
+      Usage(cloudSize(used), cloudSize(limit), if (limit == 0L) 0f else used.toFloat() / limit, it.plan.name,
+        cloudSize(it.storage.reservedBytes), it.storage.availableBytes?.let(::cloudSize), it.subscription,
+      )
     }
 }
 
@@ -46,11 +51,13 @@ private fun cloudSize(bytes: Long): String {
     bytes >= 1_000L -> 3
     else -> 0
   }
-  val value = java.math.BigDecimal.valueOf(bytes, scale).setScale(2, java.math.RoundingMode.DOWN).stripTrailingZeros()
+  val value = java.math.BigDecimal.valueOf(bytes, scale).setScale(3, java.math.RoundingMode.HALF_UP).stripTrailingZeros()
   return value.toPlainString() + when (scale) { 9 -> " GB"; 6 -> " MB"; 3 -> " KB"; else -> " B" }
 }
 
-data class Usage(val used: String, val total: String, private val part: Float, val plan: String = "") {
+data class Usage(val used: String, val total: String, private val part: Float, val plan: String = "",
+  val reserved: String = "0 GB", val available: String? = null, val subscription: OrbitSubscription? = null,
+) {
   /** More than everything is a full bar. */
   val fraction: Float get() = if (part.isNaN()) 0f else part.coerceIn(0f, 1f)
 }

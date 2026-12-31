@@ -266,10 +266,7 @@ private fun SignedIn(
   val pictures = remember(core) { devicePictures(core) }
   val wide = isWideWindow()
   val hasCleanup = rememberHasCleanup(core)
-  if (!settings.introduced) {
-    CompositionLocalProvider(LocalDevicePictures provides pictures) { Arrival(modifier) { Introduction(graph, core, model, activity) } }
-    return
-  }
+  if (!settings.introduced) LocalGalleryAccess(core, activity)
   CompositionLocalProvider(LocalDevicePictures provides pictures, LocalMemoryStage provides stage, LocalSelectionSearch provides selectionSearch, LocalSearchSession provides search) { Arrival(modifier) { Shell(
     ShellState(
       navigation, capabilities, policy, Connection.of(link), syncing,
@@ -297,7 +294,7 @@ private fun SignedIn(
         // Somebody else has the phone: Photos is all there is.
         collections = !policy.readOnly && Tab.Library !in barTabs(settings, capabilities, hasCleanup, wide),
       ),
-      sheet, onClose = { account = false },
+      sheet, details = { OrbitAccountDetails(core) }, onClose = { account = false },
     )
   }
 }

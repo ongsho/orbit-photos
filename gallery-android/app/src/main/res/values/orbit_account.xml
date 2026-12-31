@@ -1,0 +1,12 @@
+<resources>
+  <string name="orbit_billing">Billing</string>
+  <string name="orbit_receipts">Payment history</string>
+  <string name="orbit_devices">Authorized devices</string>
+  <string name="orbit_sessions">View signed-in devices</string>
+  <string name="orbit_current">Current session</string>
+  <string name="orbit_empty">No records yet</string>
+  <string name="orbit_retry">Could not load. Try again</string>
+  <string name="orbit_access">View photos and videos</string>
+  <string name="orbit_local">Choose which photos and videos Orbit can show on this phone. This does not enable backup.</string>
+  <string name="orbit_choose">Choose access</string>
+</resources>

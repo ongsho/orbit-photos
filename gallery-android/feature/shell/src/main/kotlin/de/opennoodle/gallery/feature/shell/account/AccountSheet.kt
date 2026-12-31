@@ -1,6 +1,11 @@
 package de.opennoodle.gallery.feature.shell.account
 
 import android.net.Uri
+import androidx.compose.foundation.border
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.stateDescription
+import de.opennoodle.gallery.feature.shell.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -112,13 +117,13 @@ enum class AccountLink { Documentation, GitHub, Releases }
 /** Over whatever is shown: who is signed in and where, and what belongs to neither a photo nor a place. The sheet gives it its sides. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AccountSheet(state: AccountState, actions: AccountActions, onClose: () -> Unit) {
+fun AccountSheet(state: AccountState, actions: AccountActions, details: (@Composable () -> Unit)? = null, onClose: () -> Unit) {
   // The person at its top says whose it is: no title above them.
-  Sheet(null, onClose, state = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { AccountContent(state, actions, onClose) }
+  Sheet(null, onClose, state = rememberModalBottomSheetState(skipPartiallyExpanded = true)) { AccountContent(state, actions, onClose, details = details) }
 }
 
 @Composable
-fun AccountContent(state: AccountState, actions: AccountActions, onClose: () -> Unit, modifier: Modifier = Modifier) {
+fun AccountContent(state: AccountState, actions: AccountActions, onClose: () -> Unit, modifier: Modifier = Modifier, details: (@Composable () -> Unit)? = null) {
   var asking by rememberSaveable { mutableStateOf(false) }
   fun leaving(then: () -> Unit) {
     onClose()
@@ -140,6 +145,7 @@ fun AccountContent(state: AccountState, actions: AccountActions, onClose: () -> 
     if (state.policy.readOnly) Notice(tr(S.profile_drawer_readonly_mode), Modifier.testTag("read-only-notice"), warning = false)
     state.link?.let { Trouble(it, state.approving, actions::approveNetwork) }
     state.usage?.let { Storage(it) }
+    if (!state.policy.readOnly) details?.invoke()
     val rows = listOfNotNull(
       if (state.collections) AccountRow(Icons.CollectionsBookmarkOutline, tr(S.collections), "collections") { actions.open(Route.Collections) } else null,
       state.backup?.let { AccountRow(it.icon, tr(S.backup), "backup", it.sentence, it.onOpen) },
@@ -227,19 +233,45 @@ private fun Trouble(link: ServerLink, approving: Boolean, onApprove: () -> Unit)
 }
 
 @Composable
+fun AccountSection(icon: ImageVector, label: String, summary: String, tag: String, body: @Composable () -> Unit) {
+  var expanded by rememberSaveable { mutableStateOf(false) }
+  val primary = MaterialTheme.colorScheme.primary
+  val shape = MaterialTheme.shapes.extraLarge
+  val description = stringResource(if (expanded) R.string.expanded else R.string.collapsed)
+  Column(Modifier.fillMaxWidth().border(2.dp, primary.copy(alpha = if (expanded) .6f else .2f), shape).clip(shape)) {
+    ActionRow(icon, label, tag, Modifier.semantics { stateDescription = description }, sub = summary, tint = primary,
+      trailing = { Icon(if (expanded) Icons.ArrowDropUp else Icons.ArrowDropDown, null) },
+    ) { expanded = !expanded }
+    if (expanded) Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, bottom = 18.dp),
+      verticalArrangement = Arrangement.spacedBy(6.dp)) { body() }
+  }
+}
+
+@Composable
 private fun Storage(usage: Usage) {
-  Group {
-    Column(Modifier.padding(18.dp).testTag("storage").semantics(mergeDescendants = true) { }, Arrangement.spacedBy(10.dp)) {
-      Row(verticalAlignment = Alignment.CenterVertically) {
-        Icon(StatusIcons.Storage, null, Modifier.size(20.dp))
-        Text(usage.plan, Modifier.padding(start = 10.dp).weight(1f), style = MaterialTheme.typography.titleMedium)
-        Text(usage.total, style = MaterialTheme.typography.titleMedium)
+  AccountSection(StatusIcons.Storage, stringResource(R.string.cloud_storage),
+    tr(S.backup_controller_page_storage_format, "used" to usage.used, "total" to usage.total), "storage") {
+    LinearProgressIndicator({ usage.fraction }, Modifier.fillMaxWidth().height(8.dp).testTag("account-meter"),
+      drawStopIndicator = { }, gapSize = 0.dp)
+    Fact(stringResource(R.string.used), usage.used)
+    Fact(stringResource(R.string.reserved), usage.reserved)
+    usage.available?.let { Fact(stringResource(R.string.available), it) }
+  }
+  AccountSection(StatusIcons.CloudDone, stringResource(R.string.subscription), usage.plan, "subscription") {
+    Fact(stringResource(R.string.capacity), usage.total)
+    usage.subscription?.let { subscription ->
+      val status = when (subscription.status) {
+        "active" -> R.string.active
+        "inactive" -> R.string.inactive
+        "free" -> R.string.free_plan
+        else -> null
       }
-      LinearProgressIndicator({ usage.fraction }, Modifier.fillMaxWidth().height(8.dp), drawStopIndicator = { }, gapSize = 0.dp)
-      Text(
-        tr(S.backup_controller_page_storage_format, "used" to usage.used, "total" to usage.total),
-        color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium,
-      )
+      status?.let { Fact(stringResource(R.string.status), stringResource(it)) }
+      subscription.expiresAt?.let { date ->
+        val local = runCatching { java.time.Instant.parse(date).atZone(java.time.ZoneId.systemDefault())
+          .format(java.time.format.DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)) }.getOrNull()
+        local?.let { Fact(stringResource(R.string.expires), it) }
+      }
     }
   }
 }

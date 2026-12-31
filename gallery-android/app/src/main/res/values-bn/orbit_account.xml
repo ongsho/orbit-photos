@@ -1,0 +1,12 @@
+<resources>
+  <string name="orbit_billing">বিলিং</string>
+  <string name="orbit_receipts">পেমেন্টের ইতিহাস</string>
+  <string name="orbit_devices">অনুমোদিত ডিভাইস</string>
+  <string name="orbit_sessions">লগইন করা ডিভাইসগুলো দেখুন</string>
+  <string name="orbit_current">বর্তমান সেশন</string>
+  <string name="orbit_empty">এখনও কোনো তথ্য নেই</string>
+  <string name="orbit_retry">লোড করা যায়নি। আবার চেষ্টা করুন</string>
+  <string name="orbit_access">ছবি ও ভিডিও দেখুন</string>
+  <string name="orbit_local">এই ফোনে অরবিট কোন ছবি ও ভিডিও দেখাবে তা বেছে নিন। এতে ব্যাকআপ চালু হবে না।</string>
+  <string name="orbit_choose">অনুমতি বেছে নিন</string>
+</resources>

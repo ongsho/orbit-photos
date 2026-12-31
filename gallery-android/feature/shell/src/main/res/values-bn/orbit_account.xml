@@ -1,0 +1,15 @@
+<resources>
+  <string name="cloud_storage">ক্লাউড স্টোরেজ</string>
+  <string name="expanded">খোলা</string>
+  <string name="collapsed">বন্ধ</string>
+  <string name="used">ব্যবহৃত</string>
+  <string name="reserved">আপলোডের জন্য সংরক্ষিত</string>
+  <string name="available">খালি</string>
+  <string name="subscription">সাবস্ক্রিপশন</string>
+  <string name="capacity">প্যাকেজের স্টোরেজ</string>
+  <string name="active">সক্রিয়</string>
+  <string name="inactive">নিষ্ক্রিয়</string>
+  <string name="free_plan">ফ্রি</string>
+  <string name="status">অবস্থা</string>
+  <string name="expires">মেয়াদ শেষ</string>
+</resources>

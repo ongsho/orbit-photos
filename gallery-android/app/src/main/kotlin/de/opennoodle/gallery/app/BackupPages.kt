@@ -34,6 +34,7 @@ import de.opennoodle.gallery.ui.design.components.ToastHost
 import de.opennoodle.gallery.ui.design.strings.Strings
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.res.stringResource
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,9 +83,6 @@ import de.opennoodle.gallery.feature.backup.BackupScreen
 import de.opennoodle.gallery.feature.backup.CheckedScreen
 import de.opennoodle.gallery.feature.backup.DevicePictures
 import de.opennoodle.gallery.feature.backup.Fix
-import de.opennoodle.gallery.feature.backup.IntroActions
-import de.opennoodle.gallery.feature.backup.IntroScreen
-import de.opennoodle.gallery.feature.backup.IntroState
 import de.opennoodle.gallery.feature.backup.Mark
 import de.opennoodle.gallery.feature.backup.Moments
 import de.opennoodle.gallery.feature.backup.NoticeChannel
@@ -701,37 +699,20 @@ fun BackupSettingsSection(route: Route, onBack: (() -> Unit)?, graph: AppGraph, 
   )
 }
 
-/** After the first sign-in on this phone. Behind it the library is already on its way. */
+/** Photos is already visible. Local permission never selects albums or starts backup. */
 @Composable
-fun Introduction(graph: AppGraph, core: AppCore, model: MainViewModel, activity: Activity) {
-  val situation by core.screens.situation.collectAsStateWithLifecycle()
+internal fun LocalGalleryAccess(core: AppCore, activity: Activity) {
   val access by core.device.access.collectAsStateWithLifecycle()
-  val health by core.health.state.collectAsStateWithLifecycle()
-  val sync by core.sync.status.collectAsStateWithLifecycle()
-  var asked by rememberSaveable { mutableStateOf(false) }
-  val permissions = rememberPermissions(core, activity, disclosed = true) { asked = true }
-  val work = remember(graph, core, model, activity, permissions) { BackupWork(graph, core, model, activity, permissions) }
-  val actions = remember(work) {
-    object : IntroActions {
-      override fun askPhotos() = permissions.photos()
-      override fun askNotifications(then: () -> Unit) = permissions.notifications(then)
-      override fun askLocation(then: () -> Unit) = permissions.location(then)
-      override fun suggest() {
-        work.choose(suggestion(core.screens.situation.value.albums.orEmpty()).ifEmpty { return })
-      }
-
-      override fun finish(backup: Boolean) {
-        if (backup) work.remedy(Remedy.TurnOn)
-        core.appSettings.change { it.copy(introduced = true) }
-      }
-
-      override fun choose(choices: Map<DeviceAlbumId, AlbumSelection>) = work.choose(choices)
-      override fun view(album: DeviceAlbum) = Unit
-      override fun done() = Unit
-      override fun back() = Unit
-    }
+  fun finish() = core.appSettings.change { it.copy(introduced = true) }
+  val permissions = rememberPermissions(core, activity, disclosed = true) { finish() }
+  var pending by rememberSaveable { mutableStateOf(false) }
+  if (access.media != MediaAccess.None) {
+    LaunchedEffect(core) { finish() }
+  } else if (!pending) {
+    Confirm(
+      stringResource(R.string.orbit_access), stringResource(R.string.orbit_local), stringResource(R.string.orbit_choose),
+      onConfirm = { pending = true; permissions.photos() },
+      onDismiss = { finish() },
+    )
   }
-  IntroScreen(
-    IntroState(access, health.notifications == NotificationAccess.Granted, situation.albums, asked || access.media != MediaAccess.None, arriving = sync.completedAt == null), actions,
-  )
 }
