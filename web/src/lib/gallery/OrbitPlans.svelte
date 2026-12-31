@@ -1,5 +1,6 @@
 <script lang="ts">
   import { duration, prefersReducedMotion } from '#lib/gallery/motion/tokens.ts';
+  import { tick } from 'svelte';
   import { fly } from 'svelte/transition';
   import { gigabytes, priceLabel, smallestFit, type Plan, type Rights } from './orbit-plan.ts';
 
@@ -37,6 +38,48 @@
     months === 1 ? t('a month', 'প্রতি মাসে') : months === 3 ? t('for 3 months', '৩ মাসে') : t('a year', 'বছরে'),
   );
   const roll = (y: number) => ({ y, duration: prefersReducedMotion() ? 0 : duration.base });
+
+  let initialized = $state(false);
+  let token = $state('');
+  let redeemFailed = $state(false);
+  let activated = $state(false);
+  $effect(() => {
+    if (!canPay || !ready || initialized || !plans.length) return;
+    initialized = true;
+    const query = new URLSearchParams(location.search);
+    const offer = plans.find(
+      (p) => p.upload && p.code === query.get('plan') && p.months === Number(query.get('months')),
+    );
+    if (offer) {
+      months = offer.months;
+      code = offer.code;
+    }
+    if (gateways.some((g) => g.provider === 'eps')) provider = 'eps';
+    else if (gateways.length === 1) provider = gateways[0].provider;
+  });
+
+  async function redeem(event: SubmitEvent) {
+    event.preventDefault();
+    if (busy || !token.trim()) return;
+    busy = true;
+    redeemFailed = false;
+    try {
+      const response = await fetch('/api/orbit/redeem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token: token.trim() }),
+        cache: 'no-store',
+      });
+      if (!response.ok || !(await response.json()).activated) throw new Error();
+      token = '';
+      activated = true;
+      location.replace('/account/subscription');
+    } catch {
+      redeemFailed = true;
+    } finally {
+      busy = false;
+    }
+  }
 
   async function checkout(event: SubmitEvent) {
     event.preventDefault();
@@ -81,7 +124,7 @@
     <div class="plans" style:--count={shown.length}>
       {#if markedIndex >= 0}<span class="marker" style:translate={markedIndex * 100 + '%'}></span>{/if}
       {#each shown as plan (plan.code)}
-        <article class:marked={plan.code === marked}>
+        <article class:marked={plan.code === marked} class:picked={plan.code === code && canPay}>
           <h3>
             {plan.name}
             {#if plan.code === marked}
@@ -108,7 +151,7 @@
                 class="btn"
                 onclick={() => {
                   code = plan.code;
-                  document.querySelector('#checkout')?.scrollIntoView({ block: 'center' });
+                  void tick().then(() => document.querySelector('#checkout')?.scrollIntoView({ block: 'center' }));
                 }}
               >
                 {rights?.plan.code === plan.code ? t('Renew', 'নবায়ন') : t('Select', 'বেছে নিন')}
@@ -130,6 +173,44 @@
     <p class="note" role="status">{t('Loading plans…', 'প্ল্যান লোড হচ্ছে…')}</p>
   {/if}
 
+  {#if canPay}
+    {#if selected && !gateways.length}
+      <p class="choice">{selected.name} · {gigabytes(selected.capacity, bn)} · {priceLabel(selected, bn)} {period}</p>
+    {/if}
+    {#if !gateways.some((g) => g.provider === 'eps')}<p class="note">
+        {t('EPS checkout is currently unavailable.', 'EPS পেমেন্ট এখন বন্ধ আছে।')}
+      </p>{/if}
+    <form class="voucher" onsubmit={redeem}>
+      <h3>{t('Have a payment code?', 'পেমেন্ট কোড আছে?')}</h3>
+      <p class="note">
+        {t(
+          'The code includes the plan and duration. No additional payment is needed.',
+          'কোডেই প্ল্যান ও মেয়াদ নির্ধারিত আছে। আলাদা পেমেন্ট লাগবে না।',
+        )}
+      </p>
+      <label class="field">
+        {t('Payment code', 'পেমেন্ট কোড')}
+        <input
+          bind:value={token}
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="64"
+          required
+          placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX"
+        />
+      </label>
+      {#if redeemFailed}<p role="alert">
+          {t(
+            'Check the code, expiry and connection. An active plan needs a matching code.',
+            'কোড, মেয়াদ ও সংযোগ যাচাই করুন। সক্রিয় প্ল্যানের জন্য একই প্ল্যানের কোড লাগবে।',
+          )}
+        </p>{/if}
+      {#if activated}<p role="status">{t('Plan activated', 'প্ল্যান চালু হয়েছে')}</p>{/if}
+      <button class="btn solid" type="submit" disabled={!token.trim() || busy || activated}>
+        {t('Activate with code', 'কোড দিয়ে চালু করুন')}
+      </button>
+    </form>
+  {/if}
   {#if canPay && gateways.length > 0}
     <form id="checkout" onsubmit={checkout}>
       <h3>{t('Payment', 'পেমেন্ট')}</h3>
@@ -184,6 +265,23 @@
 </section>
 
 <style>
+  form.voucher,
+  .choice {
+    padding: 1.25rem;
+    margin-top: 1.25rem;
+    background: var(--wash);
+    border: 1px solid var(--line);
+    border-radius: 1.5rem;
+    max-width: 32rem;
+  }
+  .choice {
+    font-weight: 600;
+    color: var(--accent);
+  }
+  article.picked {
+    background: var(--wash);
+    border-radius: 1rem;
+  }
   .top {
     display: flex;
     flex-wrap: wrap;

@@ -44,13 +44,15 @@ export function decimal(input: number | string, digits = 2) {
 }
 /** A price for display, such as ৳39 or ৳৩৯. Amounts arrive as integer minor units. */
 export function priceLabel({ amount, currency }: Pick<Plan, 'amount' | 'currency'>, bn = false) {
-  const value = Number(amount) / 100;
-  const digits = Number.isSafeInteger(value) ? 0 : 2;
+  const minor = BigInt(amount);
+  const digits = new Intl.NumberFormat(bn ? 'bn-BD' : 'en');
+  const cents = minor % 100n;
   const symbol = new Intl.NumberFormat('en', { style: 'currency', currency, currencyDisplay: 'narrowSymbol' })
     .formatToParts(0)
     .find((part) => part.type === 'currency')?.value;
   // bn-BD puts the symbol last, but prices in Bangladesh are written ৳৩৯.
-  return symbol + new Intl.NumberFormat(bn ? 'bn-BD' : 'en', { minimumFractionDigits: digits }).format(value);
+  const suffix = cents === 0n ? '' : '.' + (cents < 10n ? digits.format(0) : '') + digits.format(cents);
+  return symbol + digits.format(minor / 100n) + suffix;
 }
 export function gigabytes(bytes: number, bn = false, maximumFractionDigits = 3) {
   return new Intl.NumberFormat(bn ? 'bn-BD' : 'en', { maximumFractionDigits }).format(bytes / 1e9) + ' GB';

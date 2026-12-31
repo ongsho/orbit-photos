@@ -28,3 +28,16 @@ it('marks the smallest plan that holds the picked albums', async () => {
   const { baseElement } = await render(OrbitPlans, { ...base, need: 17.3e9 });
   expect(baseElement.querySelector(':scope article.marked h3')?.textContent).toContain('Standard');
 });
+
+it('keeps redemption in the signed-in account when EPS is off', async () => {
+  const screen = await render(OrbitPlans, { ...base, canPay: true });
+  const submit = screen.getByRole('button', { name: 'Activate with code' });
+  await expect.element(submit).toBeDisabled();
+  await screen.getByLabelText('Payment code').fill('test');
+  await expect.element(submit).toBeEnabled();
+});
+
+it('selects EPS when it is available', async () => {
+  const screen = await render(OrbitPlans, { ...base, canPay: true, gateways: [{ provider: 'eps', mode: 'sandbox' }] });
+  await expect.element(screen.getByRole('combobox', { name: 'Pay with' })).toHaveValue('eps');
+});

@@ -171,7 +171,9 @@
       {#each receipts as row (row.reference)}
         <article>
           <div class="line">
-            <strong>{row.plan} · {date(row.paid_at)}</strong><strong>{priceLabel(row, bn)}</strong>
+            <strong>{row.plan} · {date(row.paid_at)}</strong><strong>
+              {row.reference.startsWith('code:') ? t('Payment code', 'পেমেন্ট কোড') : priceLabel(row, bn)}
+            </strong>
           </div>
           <p>{t('Reference', 'রেফারেন্স')} · {row.reference}</p>
           <p>{t('Paid through', 'মেয়াদ')} {date(row.valid_until)}</p>

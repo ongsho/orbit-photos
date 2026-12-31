@@ -134,6 +134,52 @@
       busy = false;
     }
   }
+  let batch = $state<{ codes: string[]; code: string; months: number }>();
+  let issuing = $state(false);
+  let issueFailed = $state(false);
+  let copied = $state(false);
+  async function issue(event: SubmitEvent) {
+    event.preventDefault();
+    if (issuing) return;
+    const fields = new FormData(event.currentTarget as HTMLFormElement);
+    const request = {
+      code: String(fields.get('plan')),
+      months: Number(fields.get('months')),
+      count: Number(fields.get('count')),
+    };
+    if (
+      !window.confirm(
+        t('Issue single-use codes for', 'একবার ব্যবহারযোগ্য কোড তৈরি করবেন') +
+          ' ' +
+          request.code +
+          ' · ' +
+          request.months +
+          ' ' +
+          t('months', 'মাস') +
+          ' × ' +
+          request.count +
+          '?',
+      )
+    )
+      return;
+    issuing = true;
+    issueFailed = false;
+    copied = false;
+    try {
+      const res = await fetch('/api/orbit/codes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        body: JSON.stringify(request),
+      });
+      if (!res.ok) throw new Error();
+      batch = await res.json();
+    } catch {
+      issueFailed = true;
+    } finally {
+      issuing = false;
+    }
+  }
 </script>
 
 <main lang={bn ? 'bn' : 'en'}>
@@ -163,6 +209,73 @@
         </article>
       {/each}
     </div>
+    <form onsubmit={issue} class="codes">
+      <h2>{t('Payment codes', 'পেমেন্ট কোড')}</h2>
+      <p>
+        {t(
+          'Each code activates one subscription without payment. Redeem within 30 days. Copy before leaving this page.',
+          'প্রতিটি কোডে পেমেন্ট ছাড়াই একটি সাবস্ক্রিপশন চালু হবে। ৩০ দিনের মধ্যে ব্যবহার করুন। পেজ ছাড়ার আগেই কপি করুন।',
+        )}
+      </p>
+      <div class="inputs">
+        <label>
+          {t('Plan', 'প্ল্যান')}<select name="plan" required>
+            {#each paid as plan (plan.code)}<option value={plan.code}>
+                {plan.name} · {decimal(plan.capacity, 9)} GB
+              </option>{/each}
+          </select>
+        </label>
+        <label>
+          {t('Duration', 'মেয়াদ')}<select name="months">
+            {#each [1, 3, 12] as n (n)}<option value={n}>{n} {t(n === 1 ? 'month' : 'months', 'মাস')}</option>{/each}
+          </select>
+        </label>
+        <label>{t('Quantity', 'সংখ্যা')}<input type="number" name="count" min="1" max="50" value="1" required /></label>
+      </div>
+      <Button type="submit" disabled={issuing || !paid.length || !!batch}>{t('Generate codes', 'কোড তৈরি করুন')}</Button>
+      {#if issueFailed}<p role="alert">
+          {t(
+            'Unable to issue codes. Check permissions and plan availability.',
+            'কোড তৈরি হয়নি। অনুমতি ও প্ল্যান যাচাই করুন।',
+          )}
+        </p>{/if}
+      {#if batch}
+        <strong>{batch.code} · {batch.months} {t('months', 'মাস')} · {batch.codes.length} {t('codes', 'কোড')}</strong>
+        <textarea
+          readonly
+          aria-label={t('Generated codes', 'তৈরি করা কোড')}
+          rows={Math.min(8, batch.codes.length + 1)}
+          value={batch.codes.join('\n')}></textarea>
+        <Button
+          type="button"
+          onclick={async () => {
+            if (batch)
+              try {
+                await navigator.clipboard.writeText(batch.codes.join('\n'));
+                copied = true;
+              } catch {
+                window.alert(t('Select the codes and copy manually.', 'কোডগুলো নির্বাচন করে কপি করুন।'));
+              }
+          }}
+        >
+          {copied ? t('Copied', 'কপি হয়েছে') : t('Copy codes', 'কোড কপি করুন')}
+        </Button>
+        <button
+          type="button"
+          onclick={() => {
+            if (
+              copied ||
+              window.confirm(
+                t('Clear these codes? You cannot view them again.', 'মুছে ফেলবেন? কোডগুলো আবার দেখা যাবে না।'),
+              )
+            )
+              batch = undefined;
+          }}
+        >
+          {t('Clear and start again', 'নতুন কোড তৈরি করুন')}
+        </button>
+      {/if}
+    </form>
     <div class="editors">
       <form id="settle" onsubmit={submit}>
         <h2>{t('Record payment', 'পেমেন্ট নথিভুক্ত করুন')}</h2>
@@ -226,6 +339,22 @@
 </main>
 
 <style>
+  .codes {
+    margin-bottom: 1.4rem;
+  }
+  .inputs {
+    display: grid;
+    gap: 1rem;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  }
+  textarea {
+    width: 100%;
+    min-width: 0;
+    padding: 0.8rem;
+    background: var(--panel);
+    border-radius: 0.8rem;
+    font-family: monospace;
+  }
   main {
     max-width: 1100px;
     padding: 2rem 5vw;
