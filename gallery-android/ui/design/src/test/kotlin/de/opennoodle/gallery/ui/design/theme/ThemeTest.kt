@@ -14,8 +14,8 @@ class ThemeTest {
       listOf("Indigo", "DeepPurple", "Pink", "Red", "Orange", "Yellow", "Lime", "Green", "Cyan", "SlateGray"),
       ColorPreset.entries.map { it.name },
     )
-    assertEquals(Color(0xFF4150AF), ColorPreset.Indigo.scheme(dark = false).primary)
-    assertEquals(Color(0xFFACCBFA), ColorPreset.Indigo.scheme(dark = true).primary)
+    assertEquals(Color(0xFF123667), ColorPreset.Indigo.scheme(dark = false).primary)
+    assertEquals(Color(0xFFA7D5FF), ColorPreset.Indigo.scheme(dark = true).primary)
   }
 
   private fun contrast(a: Color, b: Color): Float {

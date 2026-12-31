@@ -71,11 +71,9 @@ import de.opennoodle.gallery.ui.design.components.SecondButton
 import de.opennoodle.gallery.ui.design.components.StatusIcons
 import de.opennoodle.gallery.ui.design.components.StepColumn
 import de.opennoodle.gallery.ui.design.components.StepTitle
-import de.opennoodle.gallery.ui.design.shell.LightBarIcons
 import de.opennoodle.gallery.ui.design.strings.S
 import de.opennoodle.gallery.ui.design.strings.tr
 import de.opennoodle.gallery.ui.design.theme.Brand
-import de.opennoodle.gallery.ui.design.theme.BrandTheme
 import de.opennoodle.gallery.ui.motion.Haptic
 import de.opennoodle.gallery.ui.motion.LocalHaptics
 
@@ -109,26 +107,23 @@ interface ConnectActions {
 fun ConnectScreen(frame: ConnectFrame, state: ConnectState, actions: ConnectActions, modifier: Modifier = Modifier) {
   val haptics = LocalHaptics.current
   LaunchedEffect(state.problem) { if (state.problem != null) haptics.play(Haptic.Reject) }
-  LightBarIcons(navigation = true)
-  BrandTheme {
-    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-      Box(modifier.fillMaxSize().background(Brand.ink)) {
-        StepColumn(0.dp) {
-          OrbitHeader(frame.appName)
-          when (val step = state.step) {
-            Step.Address -> Address(frame, state, actions)
-            is Step.Login -> Login(frame, state, step, actions)
-            is Step.ChangePassword -> ChangePassword(state, step, actions)
-          }
-        }
-        if (state.step is Step.ChangePassword) {
-          Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(6.dp)) {
-            RoundButton(Icons.Back, tr(S.back), "back", onClick = actions::back)
-          }
+  CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+    Box(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
+      StepColumn(0.dp) {
+        OrbitHeader(frame.appName)
+        when (val step = state.step) {
+          Step.Address -> Address(frame, state, actions)
+          is Step.Login -> Login(frame, state, step, actions)
+          is Step.ChangePassword -> ChangePassword(state, step, actions)
         }
       }
-      Questions(state, actions)
+      if (state.step is Step.ChangePassword) {
+        Box(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).padding(6.dp)) {
+          RoundButton(Icons.Back, tr(S.back), "back", onClick = actions::back)
+        }
+      }
     }
+    Questions(state, actions)
   }
 }
 
@@ -194,10 +189,10 @@ private fun Address(frame: ConnectFrame, state: ConnectState, actions: ConnectAc
   Problem(state, actions)
   if (state.busy == Busy.Find) {
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-      CircularProgressIndicator(color = Color.White)
+      CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
     }
   } else {
-    MainButton(tr(S.retry), actions::find, Modifier.heightIn(min = 56.dp).testTag("next"), state.busy == null, colors = Brand.button)
+    MainButton(tr(S.retry), actions::find, Modifier.heightIn(min = 56.dp).testTag("next"), state.busy == null)
   }
 }
 
@@ -219,7 +214,7 @@ private fun Login(frame: ConnectFrame, state: ConnectState, step: Step.Login, ac
     QuietButton(tr(S.retry), "retry", enabled = state.busy == null, onClick = actions::retryOptions)
   }
   // Its own wording, and before the password: whoever has it will want it.
-  step.oauth?.let { MainButton(it, actions::oauth, Modifier.heightIn(min = 56.dp).testTag("oauth"), state.busy == null, state.busy == Busy.OAuth, icon = StatusIcons.Key, colors = Brand.button) }
+  step.oauth?.let { MainButton(it, actions::oauth, Modifier.heightIn(min = 56.dp).testTag("oauth"), state.busy == null, state.busy == Busy.OAuth, icon = StatusIcons.Key) }
   if (step.password && step.oauth != null) Row(Modifier.padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
     HorizontalDivider(Modifier.weight(1f))
     Text(tr(S.connect_or_password), Modifier.padding(horizontal = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
@@ -255,7 +250,7 @@ private fun PasswordForm(state: ConnectState, step: Step.Login, actions: Connect
   Password(password, { password = it }, tr(S.password), "password", ContentType.Password, ImeAction.Go, submit)
   Problem(state, actions)
   if (step.oauth != null) SecondButton(tr(S.login), submit, Modifier.testTag("login"), state.busy == null && problem == null, state.busy == Busy.Password)
-  else MainButton(tr(S.login), submit, Modifier.heightIn(min = 56.dp).testTag("login"), state.busy == null && problem == null, state.busy == Busy.Password, colors = Brand.button)
+  else MainButton(tr(S.login), submit, Modifier.heightIn(min = 56.dp).testTag("login"), state.busy == null && problem == null, state.busy == Busy.Password)
 }
 
 @Composable
@@ -271,7 +266,7 @@ private fun ChangePassword(state: ConnectState, step: Step.ChangePassword, actio
   val submit = { if (ready) actions.changePassword(current, new) }
   Password(again, { again = it }, tr(S.change_password_form_confirm_password), "again", ContentType.NewPassword, ImeAction.Go, submit, mismatch)
   Problem(state, actions)
-  MainButton(tr(S.change_password), submit, Modifier.heightIn(min = 56.dp).testTag("change"), ready, state.busy == Busy.ChangePassword, colors = Brand.button)
+  MainButton(tr(S.change_password), submit, Modifier.heightIn(min = 56.dp).testTag("change"), ready, state.busy == Busy.ChangePassword)
 }
 
 /** What went wrong, in the place where it did. */
@@ -358,7 +353,7 @@ private fun Field(
   val colors = MaterialTheme.colorScheme
   TextField(
     value, onChange,
-    Modifier.fillMaxWidth().border(1.dp, Brand.hairline, Brand.fieldShape).testTag(tag).semantics {
+    Modifier.fillMaxWidth().border(1.dp, colors.outlineVariant, Brand.fieldShape).testTag(tag).semantics {
       content?.let { contentType = it }
       problem?.let { error(it) }
     },
@@ -377,7 +372,7 @@ private fun Field(
     keyboardActions = if (onAction == null) KeyboardActions.Default else KeyboardActions { onAction() },
     colors = TextFieldDefaults.colors(
       focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent, errorIndicatorColor = Color.Transparent, disabledIndicatorColor = Color.Transparent,
-      focusedContainerColor = Brand.fieldFocused, unfocusedContainerColor = Brand.fieldFill, errorContainerColor = colors.errorContainer,
+      focusedContainerColor = colors.surfaceContainerHigh, unfocusedContainerColor = colors.surfaceContainer, errorContainerColor = colors.errorContainer,
       unfocusedLabelColor = colors.onSurfaceVariant, focusedLabelColor = colors.onSurface, cursorColor = colors.onSurface,
     ),
   )

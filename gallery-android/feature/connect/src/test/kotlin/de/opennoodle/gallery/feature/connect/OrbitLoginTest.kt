@@ -26,7 +26,7 @@ class OrbitLoginTest {
   @get:Rule val compose = createComposeRule()
 
   @Test
-  fun `login stays monochrome in both themes with a solid black background`() {
+  fun `login uses the same light and dark surfaces as Photos`() {
     var dark by mutableStateOf(false)
     lateinit var view: View
     val actions = Actions()
@@ -39,12 +39,7 @@ class OrbitLoginTest {
       compose.waitForIdle()
       val image = Bitmap.createBitmap(412, 915, Bitmap.Config.ARGB_8888)
       compose.runOnIdle { view.draw(Canvas(image)) }
-      assertEquals(Color.BLACK, image.getPixel(8, 100))
-      for (x in 0 until image.width step 4) for (y in 0 until image.height step 4) {
-        val pixel = image.getPixel(x, y)
-        assertEquals(Color.red(pixel), Color.green(pixel))
-        assertEquals(Color.green(pixel), Color.blue(pixel))
-      }
+      assertEquals(if (mode) Color.rgb(19, 19, 20) else Color.WHITE, image.getPixel(8, 100))
       val button = compose.onNodeWithTag("login").fetchSemanticsNode().boundsInRoot
       val link = compose.onNodeWithTag("website").fetchSemanticsNode().boundsInRoot
       assertTrue(link.top >= button.bottom)

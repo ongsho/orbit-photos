@@ -10,3 +10,12 @@ Isolate commercial code under Gallery namespaces and migrations-gallery. Maintai
 - Reused the SvelteKit route tree. The root presents Orbit to everyone. Signed-in users open /photos from My photos. First-run setup and restore remain at /setup until initialization.
 - Updated Android configuration, launcher asset, account entry, media permission request, timeline, backup album choices, privacy checks, backup screen and notification labels. Upstream internal Kotlin namespaces stay in place. iOS sources are unchanged.
 - Added a separate Compose file and no production credentials. The upstream Docker images, release jobs, Play signing and legacy clients remain upstream artifacts.
+
+## What's new in Orbit Photos for Android 0.1.2
+
+- Sign in to open Photos. On first use, choose which local media to show. Backup still needs a separate decision.
+- Tap the profile picture to expand Cloud storage and Subscription. Usage follows your plan and uses the same decimal units as the web account. Reserved space and remaining capacity come from the signed-in account.
+- Open Billing for receipt history or Authorized devices to see sessions. Both lists are read-only. Purchases stay on the website.
+- The default theme, launcher icon, sign-in screen and Settings cards use Orbit's web colors. Custom palette choices remain available.
+
+This release is specific to Orbit Android. The shared upstream release feed and iOS are unchanged.

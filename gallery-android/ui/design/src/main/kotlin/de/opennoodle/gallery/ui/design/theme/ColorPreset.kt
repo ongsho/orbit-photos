@@ -3,20 +3,17 @@ package de.opennoodle.gallery.ui.design.theme
 import androidx.compose.material3.ColorScheme
 import androidx.compose.ui.graphics.Color
 
-/**
- * The primary colors of the Flutter app, by the names it stores. The values were exported from `color_scheme.dart` there
- * (Flutter 3.47.2, `ColorScheme.fromSeed`), so both apps show the same scheme without a color library here.
- */
+/** Keep the saved Indigo preference as the Orbit default. Other user-selected palettes are unchanged. */
 enum class ColorPreset(private val lightHex: String, private val darkHex: String) {
   Indigo(
-    "4150af ffffff dfe0ff 3a4379 bbc3ff 5b5d72 ffffff e0e1f9 434559 77536d ffffff ffd7f0 5d3c54 fbf8ff " +
-      "221f20 46464f 525a92 303036 f2eff7 ba1a1a ffffff ffdad6 93000a 767680 c7c5d0 000000 fbf8ff dbd9e0 " +
-      "efedf4 e9e7ef e4e1e9 f5f2fa ffffff dfe0ff bbc3ff 0c154b 3a4379 e0e1f9 c4c5dd 181a2c 434559 ffd7f0 " +
-      "e6bad7 2d1227 5d3c54",
-    "accbfa 00315d 204876 d4e3ff 3b608f bcc7db 263141 3d4758 d8e3f8 d9bde3 3d2946 543f5e f6d9ff 111318 " +
-      "e1e2e9 c3c6cf a4c9fe e1e2e9 2e3035 ffb4ab 690005 93000a ffdad6 8d9199 43474e 000000 37393e 111318 " +
-      "1d2024 272a2f 32353a 191c20 0c0e13 d4e3ff a4c9fe 001c39 204876 d8e3f8 bcc7db 111c2b 3d4758 f6d9ff " +
-      "d9bde3 261430 543f5e",
+    "123667 ffffff d4e6ff 123667 a7d5ff 42576c ffffff e0ebf8 24394f 805600 ffffff ffdea5 583900 ffffff " +
+      "1f1f1f 444746 123667 303036 f2eff7 ba1a1a ffffff ffdad6 93000a 747775 c4c7c5 000000 ffffff dce1e7 " +
+      "e9edf3 e3e9ef dce3eb f3f6fa ffffff d4e6ff a7d5ff 0c154b 123667 e0ebf8 bcc7db 181a2c 434559 ffdea5 " +
+      "ffb332 2d1227 583900",
+    "a7d5ff 00315d 123667 d4e6ff 123667 bcc7db 263141 3d4758 d8e3f8 ffcd76 422d00 604000 ffdea5 131314 " +
+      "e3e3e3 c4c7c5 a7d5ff e3e3e3 303030 ffb4ab 690005 93000a ffdad6 8e918f 444746 000000 37393e 131314 " +
+      "1e1f20 28292a 333537 191a1b 0e0e0f d4e6ff a7d5ff 001c39 204876 d8e3f8 bcc7db 111c2b 3d4758 ffdea5 " +
+      "ffb332 261430 604000",
   ),
   DeepPurple(
     "68548e ffffff ebddff 4f3d74 d2bcfd 635b70 ffffff e9def8 4b4358 7e525e ffffff ffd9e1 643b46 fef7ff " +

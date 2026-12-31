@@ -2,6 +2,7 @@ package de.opennoodle.gallery.feature.settings
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -98,7 +99,7 @@ fun SettingsScreen(
   val sections = Section.entries.filter { signedIn || (it != Section.Backup && it != Section.Networking) }
   if (!beside) {
     FormPage(modifier, tr(S.settings), onBack) {
-      Group { for (one in sections) Entry(one, null) { onOpen(one.route) } }
+      Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { for (one in sections) Entry(one, null) { onOpen(one.route) } }
     }
     return
   }
@@ -117,7 +118,10 @@ fun SettingsScreen(
 /** [selected] null: it opens a page. */
 @Composable
 private fun Entry(section: Section, selected: Boolean?, onClick: () -> Unit) =
-  ActionRow(section.icon, tr(section.title), section.tag, sub = section.subtitle?.let { tr(it) }, selected = selected, onClick = onClick)
+  ActionRow(section.icon, tr(section.title), section.tag,
+    modifier = if (selected == null) Modifier.border(2.dp, MaterialTheme.colorScheme.primary.copy(alpha = .2f), MaterialTheme.shapes.extraLarge)
+      .clip(MaterialTheme.shapes.extraLarge) else Modifier,
+    tint = MaterialTheme.colorScheme.primary, sub = section.subtitle?.let { tr(it) }, selected = selected, onClick = onClick)
 
 private val LIST_WIDTH = 320.dp
 
