@@ -19,3 +19,7 @@ Isolate commercial code under Gallery namespaces and migrations-gallery. Maintai
 - The default theme, launcher icon, sign-in screen and Settings cards use Orbit's web colors. Custom palette choices remain available.
 
 This release is specific to Orbit Android. The shared upstream release feed and iOS are unchanged.
+
+## What's new in Orbit Photos for Android 0.1.3
+
+Open Storage plans from your profile or from Backup on a free account. Compare monthly, three-month and yearly totals. In the website APK, use a payment code or continue to the website for hosted checkout when available. Returning from the browser refreshes your plan. The Play build omits redemption and payment links.

@@ -1,0 +1,21 @@
+<resources>
+  <string name="orbit_plans">স্টোরেজ প্ল্যান</string>
+  <string name="orbit_compare">প্ল্যান তুলনা ও নবায়ন</string>
+  <string name="orbit_intro">আপনার প্রয়োজনমতো জায়গা বেছে নিন। শুধু নির্বাচিত অ্যালবাম ব্যাকআপ হবে।</string>
+  <string name="orbit_month">মাসিক</string>
+  <string name="orbit_quarter">৩ মাস</string>
+  <string name="orbit_year">বার্ষিক</string>
+  <string name="orbit_current_plan">বর্তমান প্ল্যান</string>
+  <string name="orbit_pay">ওয়েবে EPS পেমেন্ট</string>
+  <string name="orbit_web_plans">ওয়েবসাইটে দেখুন</string>
+  <string name="orbit_pending">EPS এখনও চালু হয়নি। নিচে পেমেন্ট কোড ব্যবহার করতে পারেন।</string>
+  <string name="orbit_code">পেমেন্ট কোড</string>
+  <string name="orbit_apply">কোড দিয়ে চালু করুন</string>
+  <string name="orbit_hint">কোডের প্ল্যান ও মেয়াদ প্রযোজ্য হবে। পেমেন্ট লাগবে না।</string>
+  <string name="orbit_failed">কোড, মেয়াদ ও সংযোগ যাচাই করুন। সক্রিয় প্ল্যানের জন্য একই প্ল্যানের কোড ব্যবহার করুন।</string>
+  <string name="orbit_success">প্ল্যান চালু হয়েছে। ব্যাকআপ সেটিংস দেখে নিন।</string>
+  <string name="orbit_retry_plan">আবার চেষ্টা করুন</string>
+  <string name="orbit_local_only">শুধু ফোনের গ্যালারি</string>
+  <string name="orbit_cloud">ক্লাউড ব্যাকআপ</string>
+  <string name="orbit_browser">ব্রাউজার খোলা যায়নি।</string>
+</resources>

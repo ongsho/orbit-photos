@@ -25,3 +25,10 @@ The isolated PostgreSQL 16 suite and mocked payment cases passed 8 tests. The se
 A disposable Nest API with Redis, local disk and PostgreSQL 19 returned 403 for registration before initialization, 201 for first administrator creation and 201 for login. Free permissions rejected a bulk probe and a multipart upload with 403. The test recorded a synthetic 2,500 minor unit Lite receipt via the administrator endpoint. A replay returned 400. Uploading the same 8,146 byte PNG twice yielded one creation and one duplicate. The account endpoint returned one receipt, a 10,000,000,000 byte limit, 8,146 bytes used and zero reserved. Registration with a supplied administrator flag returned 400.
 
 These tests do not certify external SMTP delivery, B2 integrity, gateway settlement or on-device privacy. Run those checks with controlled staging accounts before launch. Android and browser acceptance, the complete upstream regression suite and release signing remain outstanding.
+
+## Hosted checkout and code acceptance
+
+- Run scripts/orbit-test.sh against its isolated PostgreSQL container. Two accounts race for one code. Only the winner gets storage. Check expiry, disabled free grants, renewal and preservation of an active different plan.
+- Run the Orbit controller, service and quota Vitest suites with the native dependencies. Check the admin guard, missing sessions, server-only plan selection and non-cacheable issuance.
+- Run OrbitPlans, OrbitAccount and orbit-plan web specs. Check signed-in redemption with gateways off and EPS selection with a mocked sandbox. Open a direct APK link in a signed-out browser and verify plan and months survive sign-in.
+- Compare an active and a free test account in the direct APK. Check that a redemption appears in billing with zero amount, then verify reuse on the other platform fails. Confirm automatic backup still requires consent. Confirm the Play build omits the website action and voucher form.

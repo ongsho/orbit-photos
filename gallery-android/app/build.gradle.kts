@@ -32,6 +32,7 @@ android {
     applicationId = env("ANDROID_APPLICATION_ID").orElse("com.devxbd.orbitphotos").get() + if (environment == "production") "" else ".$environment"
     manifestPlaceholders["orbitHost"] = URI(url).host
     buildConfigField("String", "ORBIT_URL", groovy.json.JsonOutput.toJson(url))
+    buildConfigField("boolean", "DIRECT_APK", (env("ORBIT_DISTRIBUTION").orElse("play").get() == "direct").toString())
     resValue("string", "app_name", env("APP_NAME").orElse("Orbit Photos").get())
     minSdk = 30
     targetSdk = 36

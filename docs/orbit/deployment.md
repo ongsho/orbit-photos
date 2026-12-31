@@ -41,3 +41,13 @@ Open /login in a private window. Confirm that /account/storage and /admin/orbit 
 Use a Free test account and a Standard test account to check /account/storage. The limit should read 0 GB and 20 GB respectively with the original plan seeds. Compare used, reserved and available bytes to /api/orbit/entitlements for each account. Verify /account/devices with a separate disposable session and check /account/billing with a test receipt.
 
 In /admin/orbit enter monthly prices in major currency units and capacities in decimal GB. Confirm the selected term and total before recording a verified settlement. Never record a test payment in production. Keep provider checkout disabled until merchant credentials and verification have passed sandbox tests.
+
+## Android distribution and payment codes
+
+Set ORBIT_DISTRIBUTION=direct only for the signed APK distributed from this website. The default build omits purchase links and redemption. The direct build opens the configured HTTPS website with plan, months and provider only. Sign in to the same account in the browser and check the plan before paying. No account credentials or payment code belong in the URL.
+
+EPS stays off until merchant credentials are available. Configure the sandbox on the backend, verify initialization, cancellation, return verification, duplicate callbacks and totals with the merchant account. Set ORBIT_EPS_SANDBOX_VERIFIED=true only after those checks pass. Live mode additionally requires ORBIT_EPS_MODE=live and the live merchant credentials.
+
+After migration 1802500000000, open /admin/orbit as an administrator. Choose a paid plan, duration and quantity (1–50). Copy the new codes before leaving. Each code is a bearer voucher, so share it privately with its intended recipient. The database retains a digest and audit details. A code expires 30 days after issue. Plan capacity follows the current plan settings.
+
+Redeem from /account/subscription or from Storage plans in the direct Android app. The code determines both the plan and duration. A matching renewal extends the existing term. An active different plan blocks redemption without consuming the code. Successful redemptions appear as zero-value entries in billing. They do not create a payment or enable automatic backup without consent.

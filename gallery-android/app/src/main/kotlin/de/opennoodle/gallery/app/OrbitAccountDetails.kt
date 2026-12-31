@@ -27,6 +27,9 @@ import java.time.format.FormatStyle
 internal fun OrbitAccountDetails(core: AppCore) {
   val session = core.session ?: return
   key(session.account) {
+    AccountSection(StatusIcons.Storage, stringResource(R.string.orbit_plans), stringResource(R.string.orbit_compare), "plans") {
+      OrbitBackupAccess(core)
+    }
     AccountSection(Icons.History, stringResource(R.string.orbit_billing), stringResource(R.string.orbit_receipts), "billing") {
       AccountRecords {
         val data = core.connection.transport(session).execute(ApiRequest("GET", listOf("orbit", "receipts")))

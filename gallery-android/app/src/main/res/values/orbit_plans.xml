@@ -1,0 +1,21 @@
+<resources>
+  <string name="orbit_plans">Storage plans</string>
+  <string name="orbit_compare">Compare plans and renew</string>
+  <string name="orbit_intro">Choose how much space you need. Only albums you select will be backed up.</string>
+  <string name="orbit_month">Monthly</string>
+  <string name="orbit_quarter">3 months</string>
+  <string name="orbit_year">Yearly</string>
+  <string name="orbit_current_plan">Current plan</string>
+  <string name="orbit_pay">Continue to EPS on the web</string>
+  <string name="orbit_web_plans">View on website</string>
+  <string name="orbit_pending">EPS is not available yet. You can use a payment code below.</string>
+  <string name="orbit_code">Payment code</string>
+  <string name="orbit_apply">Activate with code</string>
+  <string name="orbit_hint">The code sets the plan and duration. No payment is needed.</string>
+  <string name="orbit_failed">Check the code, expiry and connection. An active plan can only be renewed with a matching code.</string>
+  <string name="orbit_success">Plan activated. Review your backup settings.</string>
+  <string name="orbit_retry_plan">Try again</string>
+  <string name="orbit_local_only">Local gallery only</string>
+  <string name="orbit_cloud">Cloud backup</string>
+  <string name="orbit_browser">Could not open the browser.</string>
+</resources>
