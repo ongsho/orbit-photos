@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, Param, Post, Put, Query, Redirect } from '@nestjs/common';
+import { Body, Controller, Get, Header, Headers, Param, Post, Put, Query, Redirect } from '@nestjs/common';
 import { Endpoint, FormBody, HistoryBuilder } from 'src/decorators.js';
 import type { AuthDto } from 'src/dtos/auth.dto.js';
 import { Permission } from 'src/enum.js';
@@ -60,6 +60,21 @@ export class OrbitController {
   @describe('List your verified payments')
   receipts(@Auth() auth: AuthDto) {
     return this.service.receipts(auth.user.id);
+  }
+
+  @Post('codes')
+  @Header('Cache-Control', 'no-store')
+  @Authenticated({ admin: true, permission: Permission.AdminUserUpdate })
+  @describe('Issue single-use Orbit plan codes')
+  issueCodes(@Auth() auth: AuthDto, @Body() body: unknown) {
+    return this.service.issueCodes(auth, body);
+  }
+
+  @Post('redeem')
+  @Authenticated()
+  @describe('Activate an Orbit plan with a payment code')
+  redeem(@Auth() auth: AuthDto, @Body() body: unknown) {
+    return this.service.redeem(auth, body);
   }
 
   @Post('settle')

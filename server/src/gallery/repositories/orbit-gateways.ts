@@ -30,6 +30,7 @@ const keys = {
 const env = (provider: Provider, key: string) => process.env['ORBIT_' + provider.toUpperCase() + '_' + key] || '';
 export function mode(provider: Provider) {
   const value = env(provider, 'MODE');
+  if (provider === 'eps' && value === 'live' && env(provider, 'SANDBOX_VERIFIED') !== 'true') return 'off';
   return ['sandbox', 'live'].includes(value) && keys[provider].every((key) => env(provider, key)) ? value : 'off';
 }
 

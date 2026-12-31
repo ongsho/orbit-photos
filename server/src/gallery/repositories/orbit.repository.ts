@@ -136,10 +136,44 @@ export class OrbitRepository {
     ).rows[0];
   }
 
+  async issueCodes(issuer: string, plan: string, months: number, hashes: string[]) {
+    const result = await sql`INSERT INTO orbit_payment_code(issuer,plan,months,digest)
+      SELECT ${issuer},p.code,v.months,d FROM orbit_plan p JOIN orbit_price v ON v.plan=p.code
+      CROSS JOIN unnest(${hashes}::text[]) d
+      WHERE p.enabled AND p.upload AND p.code=${plan} AND v.months=${months} AND v.currency='BDT'`.execute(this.db);
+    return result.numAffectedRows === BigInt(hashes.length);
+  }
+
+  async redeemCode(owner: string, hash: string) {
+    return this.db.transaction().execute(async (trx) => {
+      await trx.selectFrom('user').select('id').where('id', '=', owner).forUpdate().executeTakeFirstOrThrow();
+      // Lock the code as well as the account. A second device or account must see the winner.
+      const { rows } = await sql<{ id: string; plan: string; months: number; name: string }>`
+        SELECT c.id,c.plan,c.months,p.name FROM orbit_payment_code c JOIN orbit_plan p ON c.plan=p.code
+        WHERE c.digest=${hash} AND c.redeemed_at IS NULL AND c.expires_at>clock_timestamp()
+        AND p.enabled AND p.upload FOR UPDATE OF c FOR SHARE OF p`.execute(trx);
+      const code = rows[0];
+      if (!code) return false;
+      const result = await sql`WITH activated AS (
+        INSERT INTO orbit_subscription(owner,plan,expires)
+        VALUES (${owner},${code.plan},now()+make_interval(months=>${code.months}))
+        ON CONFLICT(owner) DO UPDATE SET starts=now(),plan=excluded.plan,canceled=null,
+        expires=(CASE WHEN orbit_subscription.canceled IS NULL THEN greatest(orbit_subscription.expires,now()) ELSE now() END)
+         +make_interval(months=>${code.months})
+        WHERE orbit_subscription.plan=excluded.plan OR orbit_subscription.canceled IS NOT NULL OR orbit_subscription.expires<=now()
+        RETURNING expires)
+        UPDATE orbit_payment_code SET redeemed_by=${owner},redeemed_at=now(),valid_until=activated.expires,plan_name=${code.name}
+        FROM activated WHERE id=${code.id} RETURNING id`.execute(trx);
+      return result.rows.length === 1;
+    });
+  }
+
   async receipts(owner: string) {
     return (
       await sql`SELECT reference,snapshot->>'name' AS plan,months,amount,currency,paid_at,valid_until
- FROM orbit_receipt WHERE owner=${owner} ORDER BY paid_at DESC`.execute(this.db)
+ FROM orbit_receipt WHERE owner=${owner}
+ UNION ALL SELECT 'code:'||id,plan_name,months,0::bigint,'BDT',redeemed_at,valid_until
+ FROM orbit_payment_code WHERE redeemed_by=${owner} ORDER BY paid_at DESC`.execute(this.db)
     ).rows;
   }
 

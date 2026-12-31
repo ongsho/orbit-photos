@@ -4,6 +4,7 @@ import { createRequire } from 'node:module';
 import { OrbitRepository } from 'src/gallery/repositories/orbit.repository.js';
 import type { DB } from 'src/schema/index.js';
 import { down, up } from 'src/schema/migrations-gallery/1802400000000-Orbit.js';
+import { up as upCodes } from 'src/schema/migrations-gallery/1802500000000-OrbitPaymentCodes.js';
 
 // Run with the isolated database started by scripts/orbit-test.sh.
 describe.skipIf(!process.env.ORBIT_TEST_SOCKET)('Orbit transactional gates', () => {
@@ -30,6 +31,7 @@ describe.skipIf(!process.env.ORBIT_TEST_SOCKET)('Orbit transactional gates', () 
     await db.transaction().execute(up);
     await db.transaction().execute(down);
     await db.transaction().execute(up);
+    await db.transaction().execute(upCodes);
     await sql`INSERT INTO "user" VALUES(${owner})`.execute(db);
     expect((await repo.access(owner)).upload).toBe(false);
     await expect(reserve(1)).rejects.toMatchObject({ code: 'OP403' });
@@ -108,4 +110,24 @@ describe.skipIf(!process.env.ORBIT_TEST_SOCKET)('Orbit transactional gates', () 
     await sql`DELETE FROM asset_upload`.execute(db);
     expect(Number((await repo.access(owner)).reserved)).toBe(0);
   }, 30000);
+  it('redeems a code only once across accounts and preserves paid time', async () => {
+    const other = randomUUID();
+    await sql`INSERT INTO "user" VALUES(${other})`.execute(db);
+    const digest = randomUUID();
+    expect(await repo.issueCodes(owner, 'lite', 3, [digest])).toBe(true);
+    const results = await Promise.all([owner, other].map((id) => repo.redeemCode(id, digest)));
+    expect(results.filter(Boolean)).toHaveLength(1);
+    const winner = results[0] ? owner : other;
+    expect((await repo.access(winner)).code).toBe('lite');
+    expect((await repo.receipts(winner)).some((row) => Number((row as { amount: unknown }).amount) === 0)).toBe(true);
+    const before = (await repo.access(winner)).expires;
+    expect(await repo.issueCodes(owner, 'lite', 1, ['renew', 'expired'])).toBe(true);
+    expect(await repo.redeemCode(winner, 'renew')).toBe(true);
+    expect(new Date((await repo.access(winner)).expires!).getTime()).toBeGreaterThan(new Date(before!).getTime());
+    await sql`UPDATE orbit_payment_code SET expires_at=now()-interval '1 day' WHERE digest='expired'`.execute(db);
+    expect(await repo.redeemCode(winner, 'expired')).toBe(false);
+    expect(await repo.issueCodes(owner, 'free', 1, ['bad'])).toBe(false);
+    expect(await repo.issueCodes(owner, 'pro', 1, ['switch'])).toBe(true);
+    expect(await repo.redeemCode(winner, 'switch')).toBe(false);
+  });
 });

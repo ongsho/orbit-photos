@@ -45,3 +45,29 @@ describe('Orbit cloud and identity boundaries', () => {
     expect(mocks.orbit.access).toHaveBeenCalledWith(auth.user.id);
   });
 });
+
+describe('Orbit payment codes', () => {
+  const batch = { code: 'lite', months: 3, count: 2 };
+  it('requires an administrator session to generate codes', async () => {
+    const { sut, mocks } = newTestService(OrbitService);
+    await expect(sut.issueCodes(AuthFactory.from().session().build(), batch)).rejects.toThrow(ForbiddenException);
+    await expect(sut.issueCodes(AuthFactory.create({ isAdmin: true }), batch)).rejects.toThrow(ForbiddenException);
+    expect(mocks.orbit.issueCodes).not.toHaveBeenCalled();
+  });
+  it('stores only digests and rejects client plan overrides', async () => {
+    const { sut, mocks } = newTestService(OrbitService);
+    const admin = AuthFactory.from({ isAdmin: true }).session().build();
+    const user = AuthFactory.from().session().build();
+    mocks.orbit.throttle.mockResolvedValue(true);
+    mocks.orbit.issueCodes.mockResolvedValue(true);
+    mocks.orbit.redeemCode.mockResolvedValue(true);
+    const { codes } = await sut.issueCodes(admin, batch);
+    expect(new Set(codes).size).toBe(2);
+    const hashes = mocks.orbit.issueCodes.mock.calls[0][3];
+    expect(hashes[0]).toMatch(/^[a-f0-9]{64}$/);
+    await expect(sut.redeem(user, { token: codes[0], code: 'pro' })).rejects.toThrow(BadRequestException);
+    await expect(sut.redeem(user, { token: codes[0].toLowerCase() })).resolves.toEqual({ activated: true });
+    expect(mocks.orbit.redeemCode).toHaveBeenCalledWith(user.user.id, hashes[0]);
+    await expect(sut.issueCodes(admin, { ...batch, count: 51 })).rejects.toThrow(BadRequestException);
+  });
+});

@@ -162,6 +162,40 @@ export class OrbitService extends BaseService {
     return this.galleryRepositories.orbitRepository.receipts(owner);
   }
 
+  async issueCodes(auth: AuthDto, body: unknown) {
+    if (!auth.session || !auth.user.isAdmin) throw new ForbiddenException();
+    const input = z
+      .object({
+        code: z.enum(['lite', 'standard', 'pro']),
+        months: z.union([z.literal(1), z.literal(3), z.literal(12)]),
+        count: z.number().int().min(1).max(50),
+      })
+      .strict()
+      .safeParse(body);
+    if (!input.success) throw new BadRequestException();
+    const repo = this.galleryRepositories.orbitRepository;
+    if (!(await repo.throttle('issue:' + auth.user.id, 20))) throw new HttpException('Try again later', 429);
+    const { code, months, count } = input.data;
+    const raw = Array.from({ length: count }, () => randomBytes(12).toString('hex').toUpperCase());
+    if (!(await repo.issueCodes(auth.user.id, code, months, raw.map(digest)))) throw new BadRequestException();
+    return { codes: raw.map((value) => value.match(/.{4}/g)!.join('-')), code, months };
+  }
+
+  async redeem(auth: AuthDto, body: unknown) {
+    if (!auth.session) throw new ForbiddenException();
+    const input = z
+      .object({ token: z.string().max(64) })
+      .strict()
+      .safeParse(body);
+    if (!input.success) throw new BadRequestException();
+    const repo = this.galleryRepositories.orbitRepository;
+    if (!(await repo.throttle('redeem:' + auth.user.id, 15))) throw new HttpException('Try again later', 429);
+    const token = input.data.token.replace(/[-\s]/g, '').toUpperCase();
+    if (!/^[0-9A-F]{24}$/.test(token) || !(await repo.redeemCode(auth.user.id, digest(token))))
+      throw new BadRequestException('Unable to redeem this code');
+    return { activated: true };
+  }
+
   async settle(reviewer: string, body: unknown) {
     const parsed = z
       .object({

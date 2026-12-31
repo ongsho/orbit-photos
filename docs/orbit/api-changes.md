@@ -35,3 +35,9 @@ The legacy `GET /api/server/storage` response keeps its existing field names for
 The authenticated profile, profile update and administrator user responses now expose the effective plan in `orbitPlan` and pending bytes in `orbitReservedBytes`. Their legacy `quotaSizeInBytes` and `quotaUsageInBytes` values come from the same subscription and committed reservations as the storage meter. The user table's raw quota is unchanged. Admin lists fetch the relevant IDs in one query. Public user search and share profiles do not include this projection. A client paired with an older server should show an unavailable plan until it sees the new fields.
 
 Administrator user creation and editing no longer submit a separate GiB quota. Use the paid plan editor for capacity and the existing settlement flow for verified payments. The server statistics quota column now uses the owner's effective capacity. Raw media statistics remain separate from billable usage. See [object storage](object-storage.md) for preview and migration checks.
+
+## Payment codes
+
+- POST /api/orbit/codes requires an administrator session with AdminUserUpdate. Send code (lite, standard or pro), months (1, 3 or 12) and count (1–50). The response contains the codes once. Never log the tokens.
+- POST /api/orbit/redeem requires a signed-in session and accepts only token. Success returns activated=true. No plan or amount is accepted from the redeemer. Refresh entitlements and receipts after activation.
+- GET /api/orbit/receipts includes zero-value code redemptions under code-prefixed references. These identifiers do not contain the voucher.
